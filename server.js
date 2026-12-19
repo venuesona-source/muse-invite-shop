@@ -1,6 +1,11 @@
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
 const PORT=process.env.PORT||3000;
 const ADMIN_PASSWORD=process.env.ADMIN_PASSWORD||'change-me-please';
+// Supabase（可选）：设置 SUPABASE_URL + SUPABASE_KEY 后订单/售后存云端，重启不丢；
+// 未设置则回退本地 JSON。表结构见文件末尾注释。
+const SUPABASE_URL=(process.env.SUPABASE_URL||'').replace(/\/+$/,'');
+const SUPABASE_KEY=process.env.SUPABASE_KEY||'';
+const USE_SUPABASE=!!(SUPABASE_URL&&SUPABASE_KEY);
 const ROOT=__dirname, PUB=path.join(ROOT,'public'), DATA=path.join(ROOT,'data','orders.json'), ASDATA=path.join(ROOT,'data','after-sales.json');
 fs.mkdirSync(path.dirname(DATA),{recursive:true});
 if(!fs.existsSync(DATA)) fs.writeFileSync(DATA,'[]');
@@ -12,6 +17,51 @@ const saveAfterSales=o=>fs.writeFileSync(ASDATA,JSON.stringify(o,null,2));
 const send=(res,code,type,body)=>{res.writeHead(code,{'Content-Type':type+';charset=utf-8','Cache-Control':'no-store'});res.end(body)};
 const json=(res,code,obj)=>send(res,code,'application/json',JSON.stringify(obj));
 const mime={'.html':'text/html','.jpg':'image/jpeg','.png':'image/png','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml'};
+
+// ---- Supabase REST ----
+async function supa(table,query,opts={}){
+  const r=await fetch(SUPABASE_URL+'/rest/v1/'+table+(query?'?'+query:''),{
+    method:opts.method||'GET',
+    headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY,'Content-Type':'application/json',Prefer:'return=representation'},
+    body:opts.body?JSON.stringify(opts.body):undefined});
+  const text=await r.text();
+  if(!r.ok) throw new Error('Supabase '+r.status+': '+text.slice(0,200));
+  return text?JSON.parse(text):[];
+}
+const orderToRow=o=>({id:o.id,invite_code:o.inviteCode,contact:o.contact,product:o.product,plan:o.plan,amount:o.amount,pay_method:o.payMethod,time:o.time});
+const rowToOrder=r=>({id:r.id,inviteCode:r.invite_code||'',contact:r.contact||'',product:r.product||'',plan:r.plan||'',amount:Number(r.amount)||0,payMethod:r.pay_method||'',time:r.time});
+const afterToRow=a=>({id:a.id,order_id:a.orderId,contact:a.contact,issue:a.issue,time:a.time});
+const rowToAfter=r=>({id:r.id,orderId:r.order_id||'',contact:r.contact||'',issue:r.issue||'',time:r.time});
+
+// ---- 存储层：Supabase 优先，失败/未配置回退本地 JSON ----
+async function listOrders(){
+  if(USE_SUPABASE){try{return (await supa('orders','select=*&order=time.desc&limit=500')).map(rowToOrder)}catch(e){console.error(e.message)}}
+  return readOrders();
+}
+async function findOrder(id){
+  if(USE_SUPABASE){try{const rows=await supa('orders','select=*&id=eq.'+encodeURIComponent(id)+'&limit=1');if(rows.length)return rowToOrder(rows[0])}catch(e){console.error(e.message)}}
+  return readOrders().find(o=>o.id===id)||null;
+}
+async function insertOrder(order){
+  if(USE_SUPABASE){try{await supa('orders','',{method:'POST',body:orderToRow(order)});return}catch(e){console.error(e.message)}}
+  const orders=readOrders();orders.unshift(order);saveOrders(orders);
+}
+async function lookupOrders(orderId,contact){
+  if(USE_SUPABASE){try{
+    const q=orderId?'id=eq.'+encodeURIComponent(orderId):'contact=eq.'+encodeURIComponent(contact);
+    return (await supa('orders','select=*&'+q+'&order=time.desc&limit=20')).map(rowToOrder);
+  }catch(e){console.error(e.message)}}
+  return readOrders().filter(o=>orderId?o.id===orderId:o.contact===contact).slice(0,20);
+}
+async function listAfterSales(){
+  if(USE_SUPABASE){try{return (await supa('after_sales','select=*&order=time.desc&limit=500')).map(rowToAfter)}catch(e){console.error(e.message)}}
+  return readAfterSales();
+}
+async function insertAfterSales(item){
+  if(USE_SUPABASE){try{await supa('after_sales','',{method:'POST',body:afterToRow(item)});return}catch(e){console.error(e.message)}}
+  const list=readAfterSales();list.unshift(item);saveAfterSales(list);
+}
+
 // 服务端定价，前端改不了金额
 function priceOf(d){
   if(d.product==='muse成品账号'||d.plan==='muse成品账号') return {product:'muse成品账号',plan:'成品账号 · 自动发货',amount:9};
@@ -25,7 +75,7 @@ http.createServer((req,res)=>{
   const url=new URL(req.url,'http://x');
   if(url.pathname==='/api/orders'&&req.method==='POST'){
     let b='';req.on('data',c=>{b+=c;if(b.length>1e5)req.destroy()});
-    req.on('end',()=>{try{
+    req.on('end',async()=>{try{
       const d=JSON.parse(b);
       const priced=priceOf(d);
       if(!priced) return json(res,400,{error:'套餐无效'});
@@ -34,44 +84,62 @@ http.createServer((req,res)=>{
       if(priced.product==='Muse 邀请服务'&&!inviteCode) return json(res,400,{error:'请填写邀请码'});
       if(!contact) return json(res,400,{error:'请填写联系方式'});
       const clientId=String(d.orderId||'').trim().slice(0,64);
-      const orders=readOrders();
-      const existing=clientId&&orders.find(o=>o.id===clientId);
+      const existing=clientId&&await findOrder(clientId);
       if(existing) return json(res,200,{ok:true,order:existing,duplicated:true});
       const order={
         id:/^[A-Za-z0-9_-]{4,64}$/.test(clientId)?clientId:'LD'+new Date().toISOString().slice(2,10).replace(/-/g,'')+crypto.randomBytes(3).toString('hex').toUpperCase(),
         inviteCode,contact,product:priced.product,plan:priced.plan,amount:priced.amount,
         payMethod:d.payMethod==='alipay'?'支付宝':'微信',time:new Date().toISOString()};
-      orders.unshift(order);saveOrders(orders);
+      await insertOrder(order);
       json(res,201,{ok:true,order});
     }catch(e){json(res,400,{error:'数据格式错误'})}});
     return;
   }
   if(url.pathname==='/api/orders'&&req.method==='GET'){
     if(req.headers['x-admin-password']!==ADMIN_PASSWORD) return json(res,401,{error:'密码错误'});
-    return json(res,200,{orders:readOrders()});
+    listOrders().then(orders=>json(res,200,{orders}));
+    return;
+  }
+  // 客户查单：订单号或联系方式二选一
+  if(url.pathname==='/api/orders/lookup'&&req.method==='GET'){
+    const orderId=String(url.searchParams.get('orderId')||'').trim().slice(0,64);
+    const contact=String(url.searchParams.get('contact')||'').trim().slice(0,128);
+    if(!orderId&&!contact) return json(res,400,{error:'请填写订单号或联系方式'});
+    lookupOrders(orderId,contact).then(orders=>json(res,200,{ok:true,orders}));
+    return;
   }
   if(url.pathname==='/api/after-sales'&&req.method==='POST'){
     let b='';req.on('data',c=>{b+=c;if(b.length>1e5)req.destroy()});
-    req.on('end',()=>{try{
+    req.on('end',async()=>{try{
       const d=JSON.parse(b);
       const orderId=String(d.orderId||'').trim().slice(0,64);
       const contact=String(d.contact||'').trim().slice(0,128);
       const issue=String(d.issue||'').trim().slice(0,1000);
-      if(!contact) return json(res,400,{error:'请填写联系方式'});
+      if(!orderId&&!contact) return json(res,400,{error:'订单号和联系方式请至少填写一项'});
       if(!issue) return json(res,400,{error:'请填写售后问题'});
       const item={id:'AS'+new Date().toISOString().slice(2,10).replace(/-/g,'')+crypto.randomBytes(3).toString('hex').toUpperCase(),
         orderId,contact,issue,time:new Date().toISOString()};
-      const list=readAfterSales();list.unshift(item);saveAfterSales(list);
+      await insertAfterSales(item);
       json(res,201,{ok:true,item});
     }catch(e){json(res,400,{error:'数据格式错误'})}});
     return;
   }
   if(url.pathname==='/api/after-sales'&&req.method==='GET'){
     if(req.headers['x-admin-password']!==ADMIN_PASSWORD) return json(res,401,{error:'密码错误'});
-    return json(res,200,{afterSales:readAfterSales()});
+    listAfterSales().then(afterSales=>json(res,200,{afterSales}));
+    return;
   }
   let file=url.pathname==='/'?'index.html':url.pathname==='/admin'?'admin.html':url.pathname.slice(1);
   const fp=path.join(PUB,path.normalize(file));
   if(!fp.startsWith(PUB)||!fs.existsSync(fp)||fs.statSync(fp).isDirectory()) return send(res,404,'text/plain','404');
   send(res,200,mime[path.extname(fp)]||'application/octet-stream',fs.readFileSync(fp));
-}).listen(PORT,()=>console.log('Muse invite service on http://localhost:'+PORT+'  admin: /admin'));
+}).listen(PORT,()=>console.log('Muse invite service on http://localhost:'+PORT+'  admin: /admin  storage: '+(USE_SUPABASE?'Supabase':'local JSON')));
+
+/*
+Supabase 建表 SQL（在 Supabase SQL Editor 执行一次）：
+create table orders(id text primary key, invite_code text, contact text, product text, plan text, amount numeric, pay_method text, time timestamptz);
+create table after_sales(id text primary key, order_id text, contact text, issue text, time timestamptz);
+alter table orders disable row level security;
+alter table after_sales disable row level security;
+然后在 Render 环境变量加 SUPABASE_URL（https://xxx.supabase.co）和 SUPABASE_KEY（service_role key）。
+*/
