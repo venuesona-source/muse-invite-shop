@@ -1,0 +1,1 @@
+{"description":"Muse 邀请服务：客户付款页 + 订单后台","engines":{"node":">=18"},"main":"server.js","name":"muse-invite-deploy","scripts":{"start":"node server.js"},"version":"1.0.0"}
