@@ -833,6 +833,12 @@ border:1px solid rgba(255,255,255,.55);
 box-shadow:0 14px 30px rgba(79,70,229,.42),var(--btn-rim)}
 .msg-meta{margin-top:5px;font-size:11px;color:var(--dim);font-weight:600;padding:0 4px}
 .msg-meta .fail{color:var(--bad);font-weight:800;cursor:pointer;border:0;background:none;font:inherit;font-size:11px;padding:2px 0}
+.chat-checking{align-self:center;display:flex;align-items:center;gap:8px;color:var(--muted);
+font-size:12px;font-weight:800;padding:7px 14px;border-radius:999px;
+background:var(--sheen),var(--glass-soft-tint);border:1px solid var(--glass-border);box-shadow:var(--soft-shadow);
+-webkit-backdrop-filter:blur(14px) saturate(170%);backdrop-filter:blur(14px) saturate(170%);
+animation:msgIn .3s cubic-bezier(.22,.9,.3,1) both}
+.chat-checking .spinner{width:14px;height:14px;border-width:2px}
 .chat-quick{flex:none;display:flex;flex-wrap:wrap;gap:8px;padding:2px 14px 10px}
 .chat-quick button{border:1px solid var(--glass-border);cursor:pointer;color:var(--violet);font:inherit;
 font-size:12.5px;font-weight:800;padding:7px 13px;border-radius:999px;min-height:34px;
@@ -1601,6 +1607,7 @@ chatSending:"发送中…", chatFailed:"发送失败 · 点击重发", chatErrMs
 chatReceived:"已收到你的消息，订单 {order} 的问题 1 小时内会有专人解决，请留意你留的联系方式。",
 chatReceivedOrder:"已收到你的消息，订单 {order} 的问题 1 小时内会有专人解决。",
 chatReceivedContact:"已收到你的消息，我们会按你留的联系方式查到订单，1 小时内有专人解决。",
+chatChecking:"正在查询客服回复…", chatSvcReply:"客服回复",
 menuBtn:"更多功能", menuShop:"购物", menuOrders:"订单查询", menuAgent:"开通代理", menuNotice:"公告",
 oqIntro:"订单号和联系方式二选一，左右滑动选择，填一个就能查到你的订单。",
 oqBtn:"查询订单", oqSearching:"查询中…",
@@ -1682,6 +1689,7 @@ chatSending:"Sending…", chatFailed:"Failed to send · Tap to retry", chatErrMs
 chatReceived:"Got your message. A specialist will resolve the issue with order {order} within 1 hour — please watch the contact you left.",
 chatReceivedOrder:"Got your message. A specialist will resolve the issue with order {order} within 1 hour.",
 chatReceivedContact:"Got your message. We'll find your order from the contact you left, and a specialist will resolve it within 1 hour.",
+chatChecking:"Checking for support replies…", chatSvcReply:"Support reply",
 menuBtn:"More", menuShop:"Shop", menuOrders:"Order lookup", menuAgent:"Become an agent", menuNotice:"Announcements",
 oqIntro:"Order no. or contact — slide to choose, one is enough to find your order.",
 oqBtn:"Look up order", oqSearching:"Searching…",
@@ -2103,6 +2111,9 @@ $("againBtn").addEventListener("click", goShop);
 /* ===== 售后聊天框 ===== */
 var asOverlay = $("asOverlay"), chatBody = $("chatBody"), chatInput = $("chatInput"), chatSend = $("chatSend");
 var chatSending = false;
+/* 打开聊天框自动查客服回复：已显示的回复去重，同一身份短时间内不重复查 */
+var chatReplySeen = {}, chatReplyInFlight = "", chatReplyToken = 0,
+chatReplyLastKey = "", chatReplyLastAt = 0, chatReplyTimer = null;
 /* 订单号 / 联系方式左右滑块：二选一，首次发送后整块隐形 */
 var chatMeta = $("chatMeta"), chatSwitch = $("chatSwitch"), chatSwitchThumb = $("chatSwitchThumb");
 var chatMode = "order", chatModeTouched = false, chatMetaDone = false;
@@ -2121,6 +2132,8 @@ $("asContactField").setAttribute("aria-hidden", chatMode === "contact" ? "false"
 $("asOrder").tabIndex = chatMode === "order" && !chatMetaDone ? 0 : -1;
 $("asContact").tabIndex = chatMode === "contact" && !chatMetaDone ? 0 : -1;
 if (focusInput && !chatMetaDone) $(chatMode === "order" ? "asOrder" : "asContact").focus();
+/* 滑到另一侧且那侧已填好时，顺带查该身份的客服回复 */
+if (asOverlay.classList.contains("on")) checkChatReplies(false);
 }
 document.querySelectorAll("[data-chat-mode]").forEach(function(btn){
 btn.addEventListener("click", function(){
@@ -2189,7 +2202,7 @@ $("chatStatus").textContent = t(online ? "chatOnline" : "chatOffline");
 function chatScroll(){
 requestAnimationFrame(function(){ chatBody.scrollTo({top:chatBody.scrollHeight, behavior:"smooth"});});
 }
-function appendMsg(text, who){
+function appendMsg(text, who, metaText){
 var row = document.createElement("div");
 row.className = "msg " + who;
 if (who === "svc") {
@@ -2199,18 +2212,174 @@ row.appendChild(av);
 }
 var col = document.createElement("div"); col.className = "msg-col";
 var bubble = document.createElement("div"); bubble.className = "bubble"; bubble.textContent = text;
-var meta = document.createElement("div"); meta.className = "msg-meta"; meta.textContent = chatNow();
+var meta = document.createElement("div"); meta.className = "msg-meta"; meta.textContent = metaText || chatNow();
 col.appendChild(bubble); col.appendChild(meta);
 row.appendChild(col);
 chatBody.appendChild(row);
 chatScroll();
 return {row:row, meta:meta};
 }
+/* ===== 打开聊天框自动查客服回复：GET /api/after-sales/mine?orderId= 或 ?contact= ===== */
+function chatIdentity(){
+var orderId = $("asOrder").value.trim(), contact = $("asContact").value.trim();
+/* 优先用滑块当前选中的一侧，那侧没填再用另一侧 */
+if (chatMode === "order" && orderId.length >= 4) return {param:"orderId", value:orderId};
+if (chatMode === "contact" && contact.length >= 4) return {param:"contact", value:contact};
+if (orderId.length >= 4) return {param:"orderId", value:orderId};
+if (contact.length >= 4) return {param:"contact", value:contact};
+return null;
+}
+function replyTimeValue(obj){
+var fields = ["repliedAt","replyAt","replyTime","replied_at","reply_at","updatedAt","createdAt","created_at","time","timestamp","ts","date"];
+for (var i = 0; i < fields.length; i++) {
+if (obj[fields[i]] != null && obj[fields[i]] !== "") return obj[fields[i]];
+}
+return null;
+}
+function replySenderIsCustomer(obj){
+var who = String(obj.sender || obj.from || obj.role || obj.author || obj.type || "").toLowerCase();
+return /^(me|customer|user|client|visitor)$/.test(who) || who.indexOf("客户") !== -1;
+}
+/* 兼容后端几种返回形状：回复数组 / 工单数组（reply 字段）/ 消息数组 / 单条 reply */
+function collectChatReplies(data){
+var out = [], seen = {};
+function push(text, time, id){
+text = String(text == null ? "" : text).trim();
+if (!text) return;
+var key = id != null && id !== "" ? "id:" + id : "txt:" + text + "|" + (time == null ? "" : time);
+if (seen[key]) return;
+seen[key] = true;
+out.push({key:key, text:text, time:time});
+}
+function visit(node, ctx){
+if (node == null) return;
+if (typeof node === "string") { if (ctx === "replies") push(node, null, null); return;}
+if (Array.isArray(node)) { node.forEach(function(item){ visit(item, ctx);}); return;}
+if (typeof node !== "object") return;
+var containers = ["replies","messages","items","list","data","afterSales","tickets","records","results"];
+containers.forEach(function(k){
+if (node[k] != null && typeof node[k] === "object") visit(node[k], k);
+});
+var replyFields = ["reply","replyText","reply_text","adminReply","serviceReply","supportReply","staffReply","answer","response"];
+for (var i = 0; i < replyFields.length; i++) {
+var v = node[replyFields[i]];
+if (typeof v === "string" && v.trim()) {
+push(v, replyTimeValue(node), node.replyId != null ? node.replyId : node.id);
+return;
+}
+if (v && typeof v === "object") {
+push(v.text || v.content || v.message || v.body, replyTimeValue(v) || replyTimeValue(node),
+v.id != null ? v.id : node.id);
+return;
+}
+}
+/* 工单类对象（带 issue / 订单信息）的正文是客户留言，只认上面的 reply 字段 */
+var isTicket = node.issue != null || node.orderId != null || node.orderNo != null;
+if (!isTicket && (ctx === "replies" || ctx === "messages" || ctx === "") &&
+!replySenderIsCustomer(node)) {
+var body = node.text || node.content || node.message || node.body;
+if (typeof body === "string" && body.trim()) push(body, replyTimeValue(node), node.id);
+}
+}
+visit(data, "");
+/* 按回复时间先后排；没时间的保持后端给的顺序 */
+var lastStamp = 0;
+out.forEach(function(r, i){
+var d = parseReplyDate(r.time);
+if (d) lastStamp = d.getTime();
+r._stamp = lastStamp;
+r._idx = i;
+});
+out.sort(function(a, b){ return (a._stamp - b._stamp) || (a._idx - b._idx);});
+out.forEach(function(r){ delete r._stamp; delete r._idx;});
+return out;
+}
+function parseReplyDate(raw){
+if (raw == null || raw === "") return null;
+if (typeof raw === "number" || /^\d+$/.test(String(raw).trim())) {
+var n = Number(raw);
+if (!n) return null;
+var d = new Date(n < 1e12 ? n * 1000 : n);
+return isNaN(d.getTime()) ? null : d;
+}
+var s = String(raw).trim().replace(/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})/, "$1T$2");
+var d2 = new Date(s);
+return isNaN(d2.getTime()) ? null : d2;
+}
+function formatReplyMeta(raw){
+var label = t("chatSvcReply"), d = parseReplyDate(raw);
+if (!d) {
+var s = raw == null ? "" : String(raw).trim();
+return /^\d{1,2}:\d{2}/.test(s) ? label + " · " + s.slice(0, 5) : label;
+}
+var pad = function(n){ return (n < 10 ? "0" : "") + n;};
+var hm = pad(d.getHours()) + ":" + pad(d.getMinutes());
+var now = new Date();
+if (d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate()) {
+return label + " · " + hm;
+}
+var day = state.lang === "zh"
+? (d.getMonth() + 1) + "月" + d.getDate() + "日"
+: d.toLocaleDateString("en-US", {month:"short", day:"numeric"});
+return label + " · " + day + " " + hm;
+}
+function checkChatReplies(force){
+var who = chatIdentity();
+if (!who) return;
+var key = who.param + "=" + who.value;
+if (chatReplyInFlight === key) return;
+if (!force && key === chatReplyLastKey && Date.now() - chatReplyLastAt < 10000) return;
+chatReplyLastKey = key;
+chatReplyLastAt = Date.now();
+chatReplyInFlight = key;
+var token = ++chatReplyToken;
+var checking = null;
+var showTimer = setTimeout(function(){
+if (token !== chatReplyToken || !asOverlay.classList.contains("on")) return;
+checking = document.createElement("div");
+checking.className = "chat-checking";
+var spin = document.createElement("span"); spin.className = "spinner"; spin.setAttribute("aria-hidden", "true");
+var label = document.createElement("span"); label.textContent = t("chatChecking");
+checking.appendChild(spin); checking.appendChild(label);
+chatBody.appendChild(checking);
+chatScroll();
+}, 350);
+var ctrl = ("AbortController" in window) ? new AbortController() : null;
+var killer = ctrl ? setTimeout(function(){ ctrl.abort();}, 6000) : null;
+var opts = {headers:{"Accept":"application/json"}, cache:"no-store"};
+if (ctrl) opts.signal = ctrl.signal;
+fetch("/api/after-sales/mine?" + who.param + "=" + encodeURIComponent(who.value), opts)
+.then(function(res){ if (!res.ok) throw new Error("HTTP " + res.status); return res.json();})
+.then(function(data){ return collectChatReplies(data);})
+.catch(function(){ return [];}) /* 查不到 / 没回复都静默，不打扰客户留言 */
+.then(function(replies){
+if (killer) clearTimeout(killer);
+clearTimeout(showTimer);
+if (checking && checking.parentNode) checking.parentNode.removeChild(checking);
+if (chatReplyInFlight === key) chatReplyInFlight = "";
+if (token !== chatReplyToken) return;
+replies.forEach(function(r){
+if (chatReplySeen[r.key]) return;
+chatReplySeen[r.key] = true;
+appendMsg(r.text, "svc", formatReplyMeta(r.time));
+});
+});
+}
+function scheduleChatReplyCheck(){
+clearTimeout(chatReplyTimer);
+chatReplyTimer = setTimeout(function(){ checkChatReplies(false);}, 900);
+}
 function asOpen(){
 /* 已有订单/联系方式时自动带入，省得重填 */
 if (state.order && !$("asOrder").value.trim()) $("asOrder").value = state.order;
 var knownContact = state.contact || $("contact").value.trim() || $("acctContact").value.trim();
 if (knownContact && !$("asContact").value.trim()) $("asContact").value = knownContact;
+/* 刚在「订单查询」填过的身份也带进来，方便自动查回复 */
+var oqValue = $("oqInput").value.trim();
+if (oqValue && typeof oqMode !== "undefined") {
+if (oqMode === "order" && !$("asOrder").value.trim()) $("asOrder").value = oqValue;
+if (oqMode === "contact" && !$("asContact").value.trim()) $("asContact").value = oqValue;
+}
 if (!chatMetaDone && !chatModeTouched) {
 setChatMode($("asOrder").value.trim() ? "order" : ($("asContact").value.trim() ? "contact" : "order"), false);
 }
@@ -2219,6 +2388,8 @@ asOverlay.classList.add("on");
 asOverlay.setAttribute("aria-hidden", "false");
 document.body.classList.add("as-open");
 chatScroll();
+/* 打开即自动查客服回复（身份已知时）；新回复以客服气泡追加，已显示过的不重复 */
+checkChatReplies(true);
 setTimeout(function(){
 ((chatMetaDone || $("asOrder").value.trim() || $("asContact").value.trim())
 ? chatInput : $(chatMode === "order" ? "asOrder" : "asContact")).focus();
@@ -2240,6 +2411,8 @@ if (e.key === "Escape" && asOverlay.classList.contains("on")) asClose();
 $(id).addEventListener("input", function(){
 $("asOrderField").classList.remove("err");
 $("asContactField").classList.remove("err");
+/* 首次打开还没填身份时，填完停顿一下也自动查回复，不用先发消息 */
+scheduleChatReplyCheck();
 });
 });
 chatInput.addEventListener("input", function(){

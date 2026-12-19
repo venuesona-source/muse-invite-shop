@@ -37,7 +37,11 @@ tbody tr{transition:background .15s}tbody tr:hover{background:rgba(124,58,237,.0
 td.amt{font-weight:800}
 .hidden{display:none!important}
 .empty{color:var(--muted);text-align:center;padding:20px 0 8px}
-.as-table{min-width:720px}.as-table td.issue{white-space:normal;min-width:220px;word-break:break-word}
+.as-table{min-width:900px}.as-table td.issue{white-space:normal;min-width:200px;word-break:break-word}
+.reply-cell{white-space:normal;min-width:240px}
+.reply-cell .done{background:var(--chip);border:1px solid var(--line);border-radius:12px;padding:8px 11px;margin-bottom:8px;word-break:break-word}
+.reply-row{display:flex;gap:8px}.reply-row input{flex:1;min-width:0;padding:10px 12px;font-size:14px}
+.reply-row .btn{padding:10px 16px;white-space:nowrap}.reply-row .btn:disabled{opacity:.55}
 #err{color:#e11d48;min-height:20px}
 @media(max-width:560px){.stats{grid-template-columns:1fr 1fr}.wrap{padding:18px 12px 40px}h1{font-size:22px}}
 </style></head><body class="login-mode"><div class="wrap">
@@ -51,7 +55,7 @@ td.amt{font-weight:800}
 <table><thead><tr><th>邀请码</th><th>联系方式</th><th>订单编号</th><th>付款品类</th><th>金额</th><th>支付方式</th><th>时间</th></tr></thead><tbody id="rows"></tbody></table>
 <p id="empty" class="empty">暂无订单</p></div>
 <div class="card glass"><div class="sec-head"><h2>售后环节</h2><span class="badge">共 <b id="asTotal">0</b> 条 · 每10秒自动刷新</span></div>
-<table class="as-table"><thead><tr><th>订单号</th><th>联系方式</th><th>问题</th><th>时间</th></tr></thead><tbody id="asRows"></tbody></table>
+<table class="as-table"><thead><tr><th>订单号</th><th>联系方式</th><th>问题</th><th>回复</th><th>时间</th></tr></thead><tbody id="asRows"></tbody></table>
 <p id="asEmpty" class="empty">暂无售后</p></div></div>
 </div>
 <script>
@@ -68,8 +72,22 @@ async function load(){
   const ar=await fetch('/api/after-sales',{headers:{'x-admin-password':pwd}});
   if(ar.ok){const a=(await ar.json()).afterSales||[];
     asTotal.textContent=a.length;asEmpty.style.display=a.length?'none':'block';
-    asRows.innerHTML=a.map(x=>`<tr><td>${esc(x.orderId)||'—'}</td><td>${esc(x.contact)||'—'}</td><td class="issue">${esc(x.issue)}</td><td>${new Date(x.time).toLocaleString('zh-CN')}</td></tr>`).join('');}
+    if(!(document.activeElement&&document.activeElement.classList.contains('reply-input'))){
+      const drafts={};document.querySelectorAll('.reply-input').forEach(el=>{if(el.value)drafts[el.dataset.id]=el.value});
+      asRows.innerHTML=a.map(x=>`<tr><td>${esc(x.orderId)||'—'}</td><td>${esc(x.contact)||'—'}</td><td class="issue">${esc(x.issue)}</td><td class="reply-cell">${x.reply?`<div class="done">已回复：${esc(x.reply)}</div>`:''}<div class="reply-row"><input class="reply-input" data-id="${esc(x.id)}" placeholder="${x.reply?'修改回复':'输入回复'}" value="${esc(drafts[x.id]||'')}"><button class="btn" onclick="sendReply(this)">发送</button></div></td><td>${new Date(x.time).toLocaleString('zh-CN')}</td></tr>`).join('');
+      document.querySelectorAll('.reply-input').forEach(el=>el.addEventListener('keydown',e=>{if(e.key==='Enter')sendReply(el.nextElementSibling)}));
+    }}
   return true;
+}
+async function sendReply(btn){
+  const input=btn.previousElementSibling,id=input.dataset.id,reply=input.value.trim();
+  if(!reply){input.focus();return}
+  btn.disabled=true;btn.textContent='发送中';
+  try{
+    const r=await fetch('/api/after-sales/reply',{method:'POST',headers:{'Content-Type':'application/json','x-admin-password':pwd},body:JSON.stringify({id,reply})});
+    if(!r.ok)throw new Error((await r.json()).error||'发送失败');
+    input.value='';input.blur();await load();
+  }catch(e){alert(e.message);btn.disabled=false;btn.textContent='发送'}
 }
 async function login(){pwd=document.getElementById('pwd').value;if(await load())sessionStorage.setItem('adminPwd',pwd)}
 document.getElementById('pwd').addEventListener('keydown',e=>{if(e.key==='Enter')login()});if(pwd)load();setInterval(()=>{if(pwd)load()},10000);
