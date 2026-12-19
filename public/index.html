@@ -4,8 +4,8 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ede9fe" />
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171233" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#e3e0ff" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#14102e" />
 <link rel="icon" href="data:," />
 <title>大地之子 · Muse 服务</title>
 <link rel="preconnect" href="https://api.fontshare.com" />
@@ -345,6 +345,173 @@ body{background:var(--bg);transition:background .35s ease,color .35s ease}
 @media (prefers-reduced-motion:reduce){
 *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+/* ===== 视觉重构：靛蓝—紫罗兰—天蓝单一色系，渐变背景与毛玻璃卡片融合 ===== */
+:root{
+--bg:linear-gradient(168deg,#cfd9ff 0%,#ddd4ff 34%,#e9dcff 62%,#d8e6ff 100%);
+--glow-a:rgba(99,102,241,.50); --glow-b:rgba(56,189,248,.38);
+--panel:rgba(255,255,255,.55); --panel2:rgba(99,102,241,.10);
+--card:rgba(255,255,255,.58); --card-border:rgba(255,255,255,.75);
+--surface:rgba(255,255,255,.66); --surface2:rgba(99,102,241,.09); --summary:rgba(99,102,241,.08); --steps-bg:rgba(255,255,255,.5);
+--line:rgba(79,70,229,.16); --text:#1a1740; --muted:#4c4a72; --dim:#6a6896;
+--violet:#6d28d9; --blue:#2563eb; --orange:#6d28d9;
+--grad:linear-gradient(94deg,#4f46e5,#7c3aed 52%,#0284c7);
+--price-grad:linear-gradient(94deg,#4f46e5,#7c3aed 55%,#0284c7);
+--sel-plan:linear-gradient(150deg,rgba(129,140,248,.34),rgba(167,139,250,.30) 55%,rgba(125,211,252,.30));
+--sel-ali:rgba(37,99,235,.14); --sel-wx:rgba(7,193,96,.13);
+--paste-bg:linear-gradient(135deg,rgba(129,140,248,.30),rgba(125,211,252,.30));
+--check-border:rgba(79,70,229,.35); --placeholder:#8b89b8;
+--avatar-border:rgba(255,255,255,.9); --hero-border:rgba(255,255,255,.65);
+--count:#3c3a66; --spinner-track:rgba(79,70,229,.22);
+--ink:linear-gradient(94deg,#4f46e5,#7c3aed 60%,#0369a1); --ink-text:#fff;
+--tag-bg:rgba(79,70,229,.10); --tag-text:#4c4a72;
+--tag-amber-bg:rgba(124,58,237,.14); --tag-amber:#5b21b6;
+--tag-green-bg:rgba(2,132,199,.14); --tag-green:#075985;
+--price-tag-bg:linear-gradient(94deg,#4f46e5,#7c3aed); --price-tag:#fff;
+--glass-shadow:0 20px 45px rgba(67,56,202,.20),inset 0 1px 0 rgba(255,255,255,.85);
+--soft-shadow:0 10px 26px rgba(67,56,202,.16),inset 0 1px 0 rgba(255,255,255,.8);
+}
+@media (prefers-color-scheme:dark){
+:root{
+--bg:linear-gradient(168deg,#0a0f2b 0%,#161038 38%,#1d1145 66%,#0b1e3d 100%);
+--glow-a:rgba(109,40,217,.55); --glow-b:rgba(2,132,199,.40);
+--panel:rgba(48,42,96,.45); --panel2:rgba(129,140,248,.14);
+--card:rgba(40,34,86,.52); --card-border:rgba(167,139,250,.30);
+--surface:rgba(52,46,104,.55); --surface2:rgba(129,140,248,.13); --summary:rgba(129,140,248,.10); --steps-bg:rgba(48,42,96,.5);
+--line:rgba(167,139,250,.26); --text:#f1efff; --muted:#c2bfe8; --dim:#a19dd0;
+--violet:#a78bfa; --blue:#60a5fa; --orange:#a78bfa;
+--price-grad:linear-gradient(94deg,#a5b4fc,#c4b5fd 55%,#7dd3fc);
+--sel-plan:linear-gradient(150deg,rgba(99,102,241,.42),rgba(124,58,237,.38) 55%,rgba(2,132,199,.36));
+--sel-ali:rgba(37,99,235,.26); --sel-wx:rgba(7,193,96,.22);
+--paste-bg:linear-gradient(135deg,rgba(99,102,241,.40),rgba(2,132,199,.36));
+--check-border:rgba(167,139,250,.5); --placeholder:#8f8cc0;
+--avatar-border:rgba(196,181,253,.55); --hero-border:rgba(167,139,250,.4);
+--count:#d8d5ff; --spinner-track:rgba(129,140,248,.3);
+--tag-bg:rgba(129,140,248,.18); --tag-text:#cfccf2;
+--tag-amber-bg:rgba(167,139,250,.22); --tag-amber:#ddd0ff;
+--tag-green-bg:rgba(56,189,248,.20); --tag-green:#bae6fd;
+--glass-shadow:0 22px 48px rgba(2,0,24,.5),inset 0 1px 0 rgba(196,181,253,.28);
+--soft-shadow:0 12px 28px rgba(2,0,24,.42),inset 0 1px 0 rgba(196,181,253,.22);
+}
+#particles{opacity:.5}
+}
+body{background:var(--bg);background-attachment:fixed}
+body::before{content:"";position:fixed;inset:-12%;z-index:0;pointer-events:none;
+background:
+radial-gradient(52% 38% at 12% 4%,var(--glow-a),transparent 68%),
+radial-gradient(46% 36% at 92% 22%,var(--glow-b),transparent 68%),
+radial-gradient(58% 44% at 50% 108%,var(--glow-a),transparent 70%);
+filter:blur(28px);animation:meshDrift 18s ease-in-out infinite alternate}
+@keyframes meshDrift{from{transform:translate3d(-1.5%,-1%,0) scale(1)}to{transform:translate3d(1.5%,1.5%,0) scale(1.06)}}
+.glow{display:none}
+#particles{opacity:.45}
+.wrap{padding:20px 16px 44px}
+
+/* 毛玻璃统一材质：背景渐变透过卡片，消除割裂 */
+.shop-head,.shop-card,.card,.shop-foot,.shop-search .search-box{
+background:var(--card);border:1px solid var(--card-border);border-radius:26px;
+box-shadow:var(--glass-shadow);
+-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5)}
+.shop-head{padding:13px 15px;margin-bottom:14px}
+.shop-card{padding:20px;margin-bottom:14px}
+.shop-foot{border-radius:22px;padding:16px 18px}
+.card{padding:26px 22px}
+.brand-btn img{box-shadow:0 10px 24px rgba(79,70,229,.45)}
+.shop-name{border-bottom:0;background:linear-gradient(94deg,var(--text),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.shop-sub{color:var(--muted)}
+.lang{background:var(--surface2);border-color:var(--line);border-radius:13px}
+.lang button{color:var(--muted)}
+.lang button.sel{background:var(--ink);color:#fff;box-shadow:0 8px 20px rgba(79,70,229,.45)}
+
+/* 搜索 */
+.shop-search{margin-bottom:14px}
+.shop-search .search-box{border-radius:999px}
+.search-box{background:var(--surface);border-color:var(--line);
+-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4)}
+.search-box:focus-within{border-color:var(--violet);box-shadow:0 0 0 4px rgba(124,58,237,.20)}
+.search-btn{background:var(--ink);color:#fff;box-shadow:0 14px 30px rgba(79,70,229,.42)}
+.search-btn:hover{filter:brightness(1.08)}
+
+/* 分类 */
+.cat-head h2,.list-card h2,.shop-card>h2{letter-spacing:.01em}
+.swipe-badge{background:var(--tag-bg);color:var(--tag-text)}
+.cat-pill{background:var(--surface);border-color:var(--line);box-shadow:var(--soft-shadow)}
+.cat-pill:hover{border-color:rgba(124,58,237,.5)}
+.cat-pill.sel{background:var(--ink);color:#fff;border-color:transparent;box-shadow:0 14px 30px rgba(79,70,229,.48)}
+.ci-all{background:linear-gradient(145deg,#6366f1,#2563eb)}
+.ci-invite{background:linear-gradient(145deg,#7c3aed,#4f46e5)}
+.ci-acct{background:linear-gradient(145deg,#0284c7,#2563eb)}
+.muse-icon,.cat-pill .ci.muse-ci{background:linear-gradient(145deg,#3b82f6,#4f46e5)}
+.muse-icon{box-shadow:0 10px 24px rgba(59,70,229,.45)}
+
+/* 商品行：同色系半透明内层 */
+.product{background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:var(--soft-shadow);
+-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4)}
+.product:hover{border-color:rgba(124,58,237,.55);box-shadow:0 16px 36px rgba(79,70,229,.30),inset 0 1px 0 rgba(255,255,255,.8)}
+.tag{background:var(--tag-bg);color:var(--tag-text)}
+.tag.price{background:var(--price-tag-bg);color:var(--price-tag);box-shadow:0 6px 14px rgba(79,70,229,.35)}
+.tag.amber{background:var(--tag-amber-bg);color:var(--tag-amber)}
+.tag.green{background:var(--tag-green-bg);color:var(--tag-green)}
+.p-arrow{color:var(--violet)}
+.brand-rail{border-right-color:var(--line)}
+.brand-item.sel{background:var(--sel-plan);border-color:var(--violet);box-shadow:0 12px 26px rgba(79,70,229,.28)}
+
+/* 商品详情 / 表单 */
+.hero{border:1px solid var(--hero-border);border-radius:26px;box-shadow:0 26px 55px rgba(67,56,202,.38)}
+.hero .shade{background:linear-gradient(90deg,rgba(30,20,90,.82) 0%,rgba(79,70,229,.42) 55%,transparent 84%),linear-gradient(0deg,rgba(23,16,70,.66),transparent 55%)}
+.hero h1 .grad{background:linear-gradient(94deg,#c7d2fe,#a5b4fc 45%,#7dd3fc);-webkit-background-clip:text;background-clip:text;color:transparent}
+.steps span{background:var(--steps-bg);border-color:var(--line);box-shadow:var(--soft-shadow);
+-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.steps b{color:var(--violet)}
+.label .no{background:var(--grad);box-shadow:0 8px 18px rgba(79,70,229,.45)}
+.code-box{background:var(--surface);border:1.5px solid var(--line);box-shadow:var(--soft-shadow);
+-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4)}
+.code-box:focus-within{border-color:var(--violet);box-shadow:0 0 0 4px rgba(124,58,237,.20),0 14px 30px rgba(79,70,229,.22)}
+.paste{background:var(--paste-bg);color:var(--violet)}
+.plan,.pay{background:var(--panel);border:1.5px solid var(--line);box-shadow:var(--soft-shadow);
+-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4)}
+.plan:hover,.pay:hover{border-color:rgba(124,58,237,.55)}
+.plan.sel{background:var(--sel-plan);border-color:var(--violet);box-shadow:0 18px 38px rgba(79,70,229,.34),inset 0 1px 0 rgba(255,255,255,.7)}
+.plan .tag{background:var(--grad);box-shadow:0 8px 18px rgba(79,70,229,.45)}
+.plan .check,.pay .dot{background:var(--surface);border-color:var(--check-border)}
+.plan.sel .check{background:var(--violet);border-color:var(--violet)}
+.cta{background:var(--grad);background-size:180% 100%;box-shadow:0 20px 44px rgba(79,70,229,.48)}
+.back{background:var(--surface);border-color:var(--line);box-shadow:var(--soft-shadow);
+-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.bar img{border-color:var(--avatar-border)!important;box-shadow:0 10px 24px rgba(79,70,229,.45)!important}
+.bar .yen{background:linear-gradient(145deg,#6366f1,#7c3aed);box-shadow:0 10px 22px rgba(99,102,241,.5)}
+
+/* 自选滚轮 */
+.wheel{background:var(--surface);border-color:var(--line)}
+.wheel-item.sel{color:var(--violet)}
+.wheel-band{border-top-color:rgba(124,58,237,.6);border-bottom-color:rgba(124,58,237,.6);background:rgba(124,58,237,.10)}
+.step-btn,.custom-input-row input{background:var(--surface);border-color:var(--line)}
+.custom-input-row input:focus{border-color:var(--violet);box-shadow:0 0 0 4px rgba(124,58,237,.20)}
+
+/* 收银台 / 成功 */
+.order{background:var(--surface2);border-color:var(--line)}
+.copy{color:var(--violet)}
+.divider{background:linear-gradient(90deg,transparent,var(--line),transparent)}
+.qr{border-color:var(--card-border);box-shadow:0 20px 44px rgba(67,56,202,.30)}
+.amount{color:var(--violet)}
+.scan-tip b{color:var(--violet)}
+.spinner{border-color:var(--spinner-track);border-top-color:var(--violet)}
+.detect b{color:var(--violet)}
+.paid-btn{background:var(--grad);background-size:180% 100%;box-shadow:0 18px 40px rgba(79,70,229,.46)}
+.paid-btn:hover{background-position:90% 0}
+.ghost{background:var(--surface);border-color:var(--line);color:var(--muted)}
+.summary{background:var(--summary);border-color:var(--line)}
+.summary div{border-bottom-color:var(--line)}
+.ok-ring{background:radial-gradient(circle,rgba(124,58,237,.26),rgba(56,189,248,.06) 70%);border-color:rgba(124,58,237,.55)}
+.ok-ring path{stroke:var(--violet)}
+.toast{background:linear-gradient(94deg,#312e81,#4c1d95);border-color:rgba(196,181,253,.4);color:#fff;box-shadow:0 18px 42px rgba(49,46,129,.5)}
+@media (prefers-color-scheme:dark){
+.toast{background:linear-gradient(94deg,#e0e7ff,#ddd6fe);color:#1a1740}
+}
+@media (max-width:430px){
+.shop-card{padding:16px}
+.wrap{padding:16px 13px 40px}
+}
 </style>
 </head>
 <body>
@@ -383,11 +550,15 @@ body{background:var(--bg);transition:background .35s ease,color .35s ease}
 
 <div class="shop-card">
 <div class="cat-head">
-<h2 data-i18n="catTitle">选择分类</h2>
+<h2 data-i18n="catTitle">滑动选择分类</h2>
+<span class="swipe-badge" data-i18n="swipeHint">左右滑动</span>
 </div>
 <p class="cat-level" data-i18n="level1">一级分类</p>
 <div class="cat-scroll" id="catScroll">
+<button class="cat-pill" type="button" data-cat="all"><span class="ci ci-all">全</span><span data-i18n="catAll">全部商品</span></button>
 <button class="cat-pill sel" type="button" data-cat="muse"><span class="ci muse-ci"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 37V15M10 25c0-6 3.5-9.5 7.5-9.5S25 19 25 25v12M25 25c0-6 3.5-9.5 7.5-9.5S40 19 40 25v12"/></svg></span><span data-i18n="catMuse">Muse</span></button>
+<button class="cat-pill" type="button" data-cat="invite"><span class="ci ci-invite">邀</span><span data-i18n="catInvite">邀请服务</span></button>
+<button class="cat-pill" type="button" data-cat="account"><span class="ci ci-acct">账</span><span data-i18n="catAccount">成品账号</span></button>
 </div>
 </div>
 
@@ -395,6 +566,12 @@ body{background:var(--bg);transition:background .35s ease,color .35s ease}
 <h2 id="shopTitle">Muse</h2>
 
 <div class="shop-body">
+<div class="brand-rail">
+<p data-i18n="brandTitle">商品品牌</p>
+<button class="brand-item sel" type="button" data-brand="all"><span class="ci ci-all">全</span><span data-i18n="brandAll">全部品牌</span></button>
+<button class="brand-item" type="button" data-brand="invite"><span class="ci ci-invite">邀</span><span data-i18n="brandInvite">邀请服务</span></button>
+<button class="brand-item" type="button" data-brand="account"><span class="ci ci-acct">账</span><span data-i18n="brandAccount">成品账号</span></button>
+</div>
 <div class="product-list" id="productList">
 <article class="product" data-product="invite" data-cat="muse" data-brand="invite" data-search="muse 邀请服务 一次拉满 3次 自选 invite service top-up" tabindex="0" role="button">
 <span class="p-icon muse-icon" role="img" aria-label="Muse"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 37V15M10 25c0-6 3.5-9.5 7.5-9.5S25 19 25 25v12M25 25c0-6 3.5-9.5 7.5-9.5S40 19 40 25v12"/></svg></span>
@@ -645,7 +822,7 @@ body{background:var(--bg);transition:background .35s ease,color .35s ease}
 "use strict";
 var I18N = {
 zh: {
-shopSub:"真挚的服务", catTitle:"选择分类", swipeHint:"左右滑动", level1:"一级分类",
+shopSub:"真挚的服务", catTitle:"滑动选择分类", swipeHint:"左右滑动", level1:"一级分类",
 catAll:"全部商品", catMuse:"Muse", catInvite:"邀请服务", catAccount:"成品账号",
 searchPh:"搜索商品关键词", searchBtn:"搜索", brandTitle:"商品品牌", brandAll:"全部品牌", brandInvite:"邀请服务", brandAccount:"成品账号",
 p1Title:"Muse 邀请服务 | 一次拉满 / 3 次 / 自选次数", from:"起", stockOk:"库存 充足", tagInvite:"邀请服务", tagScan:"扫码支付",
@@ -681,7 +858,7 @@ payAli:"支付宝", payWx:"微信支付", appAli:"支付宝", appWx:"微信", qr
 docTitle:"大地之子 · Muse 服务", orderHead:"大地之子订单"
 },
 en: {
-shopSub:"Sincere service", catTitle:"Category", swipeHint:"Swipe", level1:"Categories",
+shopSub:"Sincere service", catTitle:"Swipe to choose", swipeHint:"Swipe", level1:"Categories",
 catAll:"All products", catMuse:"Muse", catInvite:"Invite Service", catAccount:"Ready-made Accounts",
 searchPh:"Search products", searchBtn:"Search", brandTitle:"Brands", brandAll:"All brands", brandInvite:"Invite", brandAccount:"Accounts",
 p1Title:"Muse Invite Service | Full top-up / 3 uses / Custom count", from:"from", stockOk:"In stock", tagInvite:"Invite service", tagScan:"Scan to pay",
@@ -723,6 +900,7 @@ wechat:{nameKey:"payWx", appKey:"appWx", icon:"微", color:"#07c160", img:"data:
 };
 var CAT_KEYS = {all:"catAll", muse:"catMuse", invite:"catInvite", account:"catAccount"};
 var state = {lang:"zh", cat:"muse", brand:"all", product:"invite", plan:"full", custom:5, pay:"alipay", code:"", contact:"", order:"", remain:600, expired:false};
+window.state = state;
 var timers = [];
 
 function $(id){ return document.getElementById(id);}
@@ -1111,7 +1289,7 @@ dots.push({
 x:Math.random() * W, y:Math.random() * H,
 r:Math.random() * 2.1 + .6,
 vx:(Math.random() - 0.5) * .25, vy:-(Math.random() * .35 + .08),
-hue:pick < .45 ? "124,58,237" : (pick < .75 ? "37,99,235" : "249,115,22"),
+hue:pick < .45 ? "124,58,237" : (pick < .75 ? "79,70,229" : "56,189,248"),
 a:Math.random() * .4 + .3
 });
 }
