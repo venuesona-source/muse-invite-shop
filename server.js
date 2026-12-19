@@ -30,8 +30,8 @@ async function supa(table,query,opts={}){
 }
 const orderToRow=o=>({id:o.id,invite_code:o.inviteCode,contact:o.contact,product:o.product,plan:o.plan,amount:o.amount,pay_method:o.payMethod,time:o.time});
 const rowToOrder=r=>({id:r.id,inviteCode:r.invite_code||'',contact:r.contact||'',product:r.product||'',plan:r.plan||'',amount:Number(r.amount)||0,payMethod:r.pay_method||'',time:r.time});
-const afterToRow=a=>({id:a.id,order_id:a.orderId,contact:a.contact,issue:a.issue,time:a.time});
-const rowToAfter=r=>({id:r.id,orderId:r.order_id||'',contact:r.contact||'',issue:r.issue||'',time:r.time});
+const afterToRow=a=>{const r={id:a.id,order_id:a.orderId,contact:a.contact,issue:a.issue,time:a.time};if(a.reply)r.reply=a.reply;return r};
+const rowToAfter=r=>({id:r.id,orderId:r.order_id||'',contact:r.contact||'',issue:r.issue||'',reply:r.reply||'',time:r.time||r.created_at});
 
 // ---- 存储层：Supabase 优先，失败/未配置回退本地 JSON ----
 async function listOrders(){
@@ -54,12 +54,29 @@ async function lookupOrders(orderId,contact){
   return readOrders().filter(o=>orderId?o.id===orderId:o.contact===contact).slice(0,20);
 }
 async function listAfterSales(){
-  if(USE_SUPABASE){try{return (await supa('after_sales','select=*&order=time.desc&limit=500')).map(rowToAfter)}catch(e){console.error(e.message)}}
+  if(USE_SUPABASE){try{return (await supa('after_sales','select=*&limit=500')).map(rowToAfter)}catch(e){console.error(e.message)}}
   return readAfterSales();
 }
 async function insertAfterSales(item){
   if(USE_SUPABASE){try{await supa('after_sales','',{method:'POST',body:afterToRow(item)});return}catch(e){console.error(e.message)}}
   const list=readAfterSales();list.unshift(item);saveAfterSales(list);
+}
+async function replyAfterSales(id,reply){
+  if(USE_SUPABASE){try{
+    const rows=await supa('after_sales','id=eq.'+encodeURIComponent(id),{method:'PATCH',body:{reply}});
+    if(rows.length)return rowToAfter(rows[0]);
+    return null;
+  }catch(e){console.error(e.message)}}
+  const list=readAfterSales(),item=list.find(x=>String(x.id)===String(id));
+  if(!item)return null;
+  item.reply=reply;saveAfterSales(list);return item;
+}
+async function lookupAfterSales(orderId,contact){
+  if(USE_SUPABASE){try{
+    const q=orderId?'order_id=eq.'+encodeURIComponent(orderId):'contact=eq.'+encodeURIComponent(contact);
+    return (await supa('after_sales','select=*&'+q+'&limit=20')).map(rowToAfter);
+  }catch(e){console.error(e.message)}}
+  return readAfterSales().filter(x=>orderId?x.orderId===orderId:x.contact===contact).slice(0,20);
 }
 
 // 服务端定价，前端改不了金额
@@ -118,10 +135,34 @@ http.createServer((req,res)=>{
       if(!orderId&&!contact) return json(res,400,{error:'订单号和联系方式请至少填写一项'});
       if(!issue) return json(res,400,{error:'请填写售后问题'});
       const item={id:'AS'+new Date().toISOString().slice(2,10).replace(/-/g,'')+crypto.randomBytes(3).toString('hex').toUpperCase(),
-        orderId,contact,issue,time:new Date().toISOString()};
+        orderId,contact,issue,reply:'',time:new Date().toISOString()};
       await insertAfterSales(item);
       json(res,201,{ok:true,item});
     }catch(e){json(res,400,{error:'数据格式错误'})}});
+    return;
+  }
+  // 后台回复售后
+  if(url.pathname==='/api/after-sales/reply'&&req.method==='POST'){
+    if(req.headers['x-admin-password']!==ADMIN_PASSWORD) return json(res,401,{error:'密码错误'});
+    let b='';req.on('data',c=>{b+=c;if(b.length>1e5)req.destroy()});
+    req.on('end',async()=>{try{
+      const d=JSON.parse(b);
+      const id=String(d.id??'').trim().slice(0,64);
+      const reply=String(d.reply||'').trim().slice(0,1000);
+      if(!id) return json(res,400,{error:'缺少售后编号'});
+      if(!reply) return json(res,400,{error:'请填写回复内容'});
+      const item=await replyAfterSales(id,reply);
+      if(!item) return json(res,404,{error:'售后记录不存在'});
+      json(res,200,{ok:true,item});
+    }catch(e){json(res,400,{error:'数据格式错误'})}});
+    return;
+  }
+  // 客户查自己的售后及回复：订单号或联系方式二选一
+  if(url.pathname==='/api/after-sales/mine'&&req.method==='GET'){
+    const orderId=String(url.searchParams.get('orderId')||'').trim().slice(0,64);
+    const contact=String(url.searchParams.get('contact')||'').trim().slice(0,128);
+    if(!orderId&&!contact) return json(res,400,{error:'请填写订单号或联系方式'});
+    lookupAfterSales(orderId,contact).then(afterSales=>json(res,200,{ok:true,afterSales}));
     return;
   }
   if(url.pathname==='/api/after-sales'&&req.method==='GET'){
@@ -138,7 +179,9 @@ http.createServer((req,res)=>{
 /*
 Supabase 建表 SQL（在 Supabase SQL Editor 执行一次）：
 create table orders(id text primary key, invite_code text, contact text, product text, plan text, amount numeric, pay_method text, time timestamptz);
-create table after_sales(id text primary key, order_id text, contact text, issue text, time timestamptz);
+create table after_sales(id text primary key, order_id text, contact text, issue text, reply text, time timestamptz);
+-- 已有 after_sales 表时，只需执行这一句加回复列：
+alter table after_sales add column if not exists reply text;
 alter table orders disable row level security;
 alter table after_sales disable row level security;
 然后在 Render 环境变量加 SUPABASE_URL（https://xxx.supabase.co）和 SUPABASE_KEY（service_role key）。
