@@ -1,30 +1,58 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light dark"><title>订单后台</title>
+<meta name="color-scheme" content="light dark"><title>订单后台 · 大地之子</title>
 <style>
-:root{--bg:#f4f6ff;--card:#fff;--text:#171a2e;--muted:#6b7194;--line:#e3e6f5;--grad:linear-gradient(120deg,#7c3aed,#2563eb 55%,#f97316)}
-@media(prefers-color-scheme:dark){:root{--bg:#0d0f1f;--card:#171a30;--text:#f2f3ff;--muted:#a3a8c8;--line:#2a2e4d}}
-*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text)}
-.wrap{max-width:860px;margin:0 auto;padding:24px 16px 48px}h1{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
-.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin-top:16px;overflow-x:auto}
-input{padding:13px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text);font-size:16px;width:min(320px,100%)}
-.btn{padding:13px 22px;border:0;border-radius:12px;background:var(--grad);color:#fff;font-weight:800;cursor:pointer}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}.stat{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;text-align:center}
-.stat b{font-size:30px;display:block}table{width:100%;border-collapse:collapse;min-width:860px}th,td{padding:11px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
-th{color:var(--muted)}.hidden{display:none!important}
-h2{margin:0 0 6px}.as-table{min-width:720px}.as-table td.issue{white-space:normal;min-width:220px;word-break:break-word}
-</style></head><body><div class="wrap">
-<h1>订单后台</h1>
-<div id="login" class="card"><p>输入后台密码（部署时设置的环境变量 ADMIN_PASSWORD）</p>
+:root{--text:#171a2e;--muted:#5b6285;--line:rgba(255,255,255,.55);--glass:rgba(255,255,255,.42);--glass2:rgba(255,255,255,.28);--shadow:0 18px 45px rgba(79,70,229,.18);--grad:linear-gradient(120deg,#7c3aed,#4f46e5 45%,#0ea5e9);--chip:rgba(124,58,237,.12)}
+@media(prefers-color-scheme:dark){:root{--text:#f2f3ff;--muted:#aeb4d8;--line:rgba(255,255,255,.16);--glass:rgba(30,32,62,.42);--glass2:rgba(30,32,62,.28);--shadow:0 18px 45px rgba(0,0,0,.45);--chip:rgba(167,139,250,.16)}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--text);
+background:radial-gradient(900px 520px at 12% -8%,rgba(124,58,237,.42),transparent 60%),radial-gradient(820px 500px at 105% 8%,rgba(14,165,233,.38),transparent 60%),radial-gradient(700px 520px at 50% 115%,rgba(99,102,241,.35),transparent 60%),linear-gradient(160deg,#eef0ff,#e7f3ff 55%,#f3efff)}
+@media(prefers-color-scheme:dark){body{background:radial-gradient(900px 520px at 12% -8%,rgba(124,58,237,.45),transparent 60%),radial-gradient(820px 500px at 105% 8%,rgba(14,165,233,.32),transparent 60%),radial-gradient(700px 520px at 50% 115%,rgba(79,70,229,.4),transparent 60%),linear-gradient(160deg,#0b0d21,#101430 55%,#0d0f26)}}
+.glass{background:linear-gradient(145deg,var(--glass),var(--glass2));-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);border:1px solid var(--line);box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.55)}
+.wrap{max-width:920px;margin:0 auto;padding:26px 16px 52px}
+body.login-mode .wrap{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px 16px}
+body.login-mode .head{flex-direction:column;text-align:center;margin-bottom:22px}
+#login{width:min(400px,100%);text-align:center;padding:30px 26px;border-radius:30px}
+#login input{width:100%;text-align:center;margin:14px 0}
+#login .btn{width:100%}
+.head{display:flex;align-items:center;gap:13px;margin:4px 2px 18px}
+.logo{width:46px;height:46px;border-radius:15px;background:var(--grad);display:grid;place-items:center;color:#fff;font-weight:900;font-size:22px;box-shadow:0 10px 26px rgba(79,70,229,.4),inset 0 1px 0 rgba(255,255,255,.5)}
+h1{margin:0;font-size:26px;letter-spacing:.5px}
+.sub{color:var(--muted);font-size:13px;margin-top:2px}
+.card{border-radius:26px;padding:20px;margin-top:16px;overflow-x:auto}
+h2{margin:0;font-size:18px}
+.sec-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.badge{background:var(--chip);border:1px solid var(--line);padding:4px 11px;border-radius:999px;font-size:12px;color:var(--muted)}
+input{padding:13px 15px;border:1px solid var(--line);border-radius:15px;background:rgba(255,255,255,.35);color:var(--text);font-size:16px;width:min(320px,100%);outline:none;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+@media(prefers-color-scheme:dark){input{background:rgba(255,255,255,.07)}}
+input:focus{border-color:#7c3aed;box-shadow:0 0 0 4px rgba(124,58,237,.18)}
+.btn{padding:12px 22px;border:1px solid rgba(255,255,255,.4);border-radius:15px;background:linear-gradient(120deg,rgba(124,58,237,.88),rgba(79,70,229,.88) 45%,rgba(14,165,233,.88));color:#fff;font-weight:800;cursor:pointer;box-shadow:0 10px 24px rgba(79,70,229,.35),inset 0 1px 0 rgba(255,255,255,.45);transition:transform .15s}
+.btn:active{transform:scale(.96)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.stat{border-radius:24px;padding:20px;text-align:center;color:var(--muted);font-size:14px}
+.stat b{font-size:32px;display:block;margin-top:4px;color:var(--text);background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+table{width:100%;border-collapse:collapse;min-width:860px;margin-top:8px}
+th,td{padding:12px 9px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;font-size:14px}
+th{color:var(--muted);font-weight:700;font-size:13px}
+tbody tr{transition:background .15s}tbody tr:hover{background:rgba(124,58,237,.07)}
+td.amt{font-weight:800}
+.hidden{display:none!important}
+.empty{color:var(--muted);text-align:center;padding:20px 0 8px}
+.as-table{min-width:720px}.as-table td.issue{white-space:normal;min-width:220px;word-break:break-word}
+#err{color:#e11d48;min-height:20px}
+@media(max-width:560px){.stats{grid-template-columns:1fr 1fr}.wrap{padding:18px 12px 40px}h1{font-size:22px}}
+</style></head><body class="login-mode"><div class="wrap">
+<div class="head"><div class="logo">m</div><div><h1>订单后台</h1><div class="sub">大地之子 · 真挚的服务</div></div></div>
+<div id="login" class="card glass"><p>输入后台密码（部署时设置的环境变量 ADMIN_PASSWORD）</p>
 <input id="pwd" type="password" placeholder="后台密码"> <button class="btn" onclick="login()">登录</button>
-<p id="err" style="color:#e11d48"></p></div>
+<p id="err"></p></div>
 <div id="panel" class="hidden">
-<div class="stats"><div class="stat">总单数<b id="total">0</b></div><div class="stat">总金额<b id="sum">¥0</b></div></div>
-<div class="card"><button class="btn" onclick="load()">刷新</button> <span style="color:var(--muted)">每10秒自动刷新</span>
+<div class="stats"><div class="stat glass">总单数<b id="total">0</b></div><div class="stat glass">总金额<b id="sum">¥0</b></div></div>
+<div class="card glass"><div class="sec-head"><h2>订单列表</h2><span class="badge">每10秒自动刷新</span><span style="flex:1"></span><button class="btn" onclick="load()">刷新</button></div>
 <table><thead><tr><th>邀请码</th><th>联系方式</th><th>订单编号</th><th>付款品类</th><th>金额</th><th>支付方式</th><th>时间</th></tr></thead><tbody id="rows"></tbody></table>
-<p id="empty" style="color:var(--muted)">暂无订单</p></div>
-<div class="card"><h2>售后环节</h2><span style="color:var(--muted)">共 <b id="asTotal">0</b> 条 · 每10秒自动刷新</span>
+<p id="empty" class="empty">暂无订单</p></div>
+<div class="card glass"><div class="sec-head"><h2>售后环节</h2><span class="badge">共 <b id="asTotal">0</b> 条 · 每10秒自动刷新</span></div>
 <table class="as-table"><thead><tr><th>订单号</th><th>联系方式</th><th>问题</th><th>时间</th></tr></thead><tbody id="asRows"></tbody></table>
-<p id="asEmpty" style="color:var(--muted)">暂无售后</p></div></div>
+<p id="asEmpty" class="empty">暂无售后</p></div></div>
 </div>
 <script>
 let pwd=sessionStorage.getItem('adminPwd')||'';
@@ -32,11 +60,11 @@ async function load(){
   const r=await fetch('/api/orders',{headers:{'x-admin-password':pwd}});
   if(!r.ok){err.textContent='密码错误';sessionStorage.removeItem('adminPwd');return false}
   const d=await r.json(),o=d.orders;
-  loginEl=document.getElementById('login');loginEl.classList.add('hidden');panel.classList.remove('hidden');
+  loginEl=document.getElementById('login');loginEl.classList.add('hidden');panel.classList.remove('hidden');document.body.classList.remove('login-mode');
   total.textContent=o.length;sum.textContent='¥'+o.reduce((a,x)=>a+x.amount,0).toFixed(2);
   empty.style.display=o.length?'none':'block';
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  rows.innerHTML=o.map(x=>`<tr><td>${esc(x.inviteCode)||'—'}</td><td>${esc(x.contact)||'—'}</td><td>${esc(x.id)}</td><td>${esc(x.product?x.product+' · ':'')}${esc(x.plan)}</td><td>¥${Number(x.amount).toFixed(2)}</td><td>${esc(x.payMethod)}</td><td>${new Date(x.time).toLocaleString('zh-CN')}</td></tr>`).join('');
+  rows.innerHTML=o.map(x=>`<tr><td>${esc(x.inviteCode)||'—'}</td><td>${esc(x.contact)||'—'}</td><td>${esc(x.id)}</td><td>${esc(x.product?x.product+' · ':'')}${esc(x.plan)}</td><td class="amt">¥${Number(x.amount).toFixed(2)}</td><td>${esc(x.payMethod)}</td><td>${new Date(x.time).toLocaleString('zh-CN')}</td></tr>`).join('');
   const ar=await fetch('/api/after-sales',{headers:{'x-admin-password':pwd}});
   if(ar.ok){const a=(await ar.json()).afterSales||[];
     asTotal.textContent=a.length;asEmpty.style.display=a.length?'none':'block';
@@ -44,5 +72,5 @@ async function load(){
   return true;
 }
 async function login(){pwd=document.getElementById('pwd').value;if(await load())sessionStorage.setItem('adminPwd',pwd)}
-if(pwd)load();setInterval(()=>{if(pwd)load()},10000);
+document.getElementById('pwd').addEventListener('keydown',e=>{if(e.key==='Enter')login()});if(pwd)load();setInterval(()=>{if(pwd)load()},10000);
 </script></body></html>
