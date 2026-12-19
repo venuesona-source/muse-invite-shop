@@ -11,6 +11,7 @@ input{padding:13px;border:2px solid var(--line);border-radius:12px;background:va
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}.stat{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;text-align:center}
 .stat b{font-size:30px;display:block}table{width:100%;border-collapse:collapse;min-width:860px}th,td{padding:11px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
 th{color:var(--muted)}.hidden{display:none!important}
+h2{margin:0 0 6px}.as-table{min-width:720px}.as-table td.issue{white-space:normal;min-width:220px;word-break:break-word}
 </style></head><body><div class="wrap">
 <h1>订单后台</h1>
 <div id="login" class="card"><p>输入后台密码（部署时设置的环境变量 ADMIN_PASSWORD）</p>
@@ -20,7 +21,10 @@ th{color:var(--muted)}.hidden{display:none!important}
 <div class="stats"><div class="stat">总单数<b id="total">0</b></div><div class="stat">总金额<b id="sum">¥0</b></div></div>
 <div class="card"><button class="btn" onclick="load()">刷新</button> <span style="color:var(--muted)">每10秒自动刷新</span>
 <table><thead><tr><th>邀请码</th><th>联系方式</th><th>订单编号</th><th>付款品类</th><th>金额</th><th>支付方式</th><th>时间</th></tr></thead><tbody id="rows"></tbody></table>
-<p id="empty" style="color:var(--muted)">暂无订单</p></div></div>
+<p id="empty" style="color:var(--muted)">暂无订单</p></div>
+<div class="card"><h2>售后环节</h2><span style="color:var(--muted)">共 <b id="asTotal">0</b> 条 · 每10秒自动刷新</span>
+<table class="as-table"><thead><tr><th>订单号</th><th>联系方式</th><th>问题</th><th>时间</th></tr></thead><tbody id="asRows"></tbody></table>
+<p id="asEmpty" style="color:var(--muted)">暂无售后</p></div></div>
 </div>
 <script>
 let pwd=sessionStorage.getItem('adminPwd')||'';
@@ -33,6 +37,10 @@ async function load(){
   empty.style.display=o.length?'none':'block';
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   rows.innerHTML=o.map(x=>`<tr><td>${esc(x.inviteCode)||'—'}</td><td>${esc(x.contact)||'—'}</td><td>${esc(x.id)}</td><td>${esc(x.product?x.product+' · ':'')}${esc(x.plan)}</td><td>¥${Number(x.amount).toFixed(2)}</td><td>${esc(x.payMethod)}</td><td>${new Date(x.time).toLocaleString('zh-CN')}</td></tr>`).join('');
+  const ar=await fetch('/api/after-sales',{headers:{'x-admin-password':pwd}});
+  if(ar.ok){const a=(await ar.json()).afterSales||[];
+    asTotal.textContent=a.length;asEmpty.style.display=a.length?'none':'block';
+    asRows.innerHTML=a.map(x=>`<tr><td>${esc(x.orderId)||'—'}</td><td>${esc(x.contact)||'—'}</td><td class="issue">${esc(x.issue)}</td><td>${new Date(x.time).toLocaleString('zh-CN')}</td></tr>`).join('');}
   return true;
 }
 async function login(){pwd=document.getElementById('pwd').value;if(await load())sessionStorage.setItem('adminPwd',pwd)}

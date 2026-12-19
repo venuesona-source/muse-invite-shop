@@ -512,6 +512,61 @@ box-shadow:var(--glass-shadow);
 .shop-card{padding:16px}
 .wrap{padding:16px 13px 40px}
 }
+
+/* ===== 售后悬浮浮窗 ===== */
+.as-fab{position:fixed;right:16px;bottom:calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:15;
+display:flex;align-items:center;gap:7px;border:1px solid rgba(255,255,255,.45);cursor:pointer;
+background:var(--ink);color:#fff;font:inherit;font-size:14.5px;font-weight:900;
+padding:12px 18px 12px 15px;border-radius:999px;min-height:48px;
+box-shadow:0 16px 36px rgba(79,70,229,.48),inset 0 1px 0 rgba(255,255,255,.45);
+transition:transform .18s,filter .18s}
+.as-fab:hover{filter:brightness(1.09);transform:translateY(-2px)}
+.as-fab:active{transform:scale(.96)}
+.as-fab svg{flex:none}
+.as-overlay{position:fixed;inset:0;z-index:20;display:none;align-items:flex-end;justify-content:center;
+background:rgba(23,16,70,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+padding:16px 14px calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.as-overlay.on{display:flex;animation:asFade .25s ease both}
+@keyframes asFade{from{opacity:0}to{opacity:1}}
+.as-sheet{width:100%;max-width:460px;max-height:calc(100dvh - 48px);overflow-y:auto;
+background:var(--card);border:1px solid var(--card-border);border-radius:26px;
+box-shadow:var(--glass-shadow);
+-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);
+padding:22px 20px 20px;animation:asUp .38s cubic-bezier(.22,.9,.3,1) both}
+@keyframes asUp{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+@media (min-width:560px){.as-overlay{align-items:center}}
+.as-head{display:flex;align-items:flex-start;gap:12px}
+.as-head .as-ic{width:44px;height:44px;border-radius:14px;flex:none;display:grid;place-items:center;color:#fff;
+background:var(--ink);box-shadow:0 10px 24px rgba(79,70,229,.45)}
+.as-head h2{margin:1px 0 0;font-size:19px;font-weight:900}
+.as-head p{margin:4px 0 0;color:var(--muted);font-size:13px;line-height:1.6}
+.as-x{margin-left:auto;flex:none;width:38px;height:38px;border-radius:12px;border:1px solid var(--line);
+background:var(--surface);color:var(--muted);font-size:17px;cursor:pointer;line-height:1}
+.as-x:active{transform:scale(.94)}
+.as-form{margin-top:18px;display:flex;flex-direction:column;gap:14px}
+.as-field label{display:block;font-size:13.5px;font-weight:900;margin:0 2px 8px}
+.as-field label small{color:var(--dim);font-weight:500;margin-left:6px}
+.as-field input,.as-field textarea{width:100%;border:1.5px solid var(--line);border-radius:15px;
+background:var(--surface);color:var(--text);font:inherit;font-size:15.5px;padding:13px 15px;outline:0;
+box-shadow:var(--soft-shadow);transition:border-color .2s,box-shadow .2s}
+.as-field textarea{min-height:104px;resize:vertical;line-height:1.65}
+.as-field input::placeholder,.as-field textarea::placeholder{color:var(--placeholder);font-size:14.5px}
+.as-field input:focus,.as-field textarea:focus{border-color:var(--violet);box-shadow:0 0 0 4px rgba(124,58,237,.20)}
+.as-field.err input,.as-field.err textarea{border-color:#f87171;box-shadow:0 0 0 4px rgba(248,113,113,.18);animation:shake .35s}
+.as-msg{display:none;margin:0;font-size:13.5px;font-weight:700;line-height:1.6;color:var(--bad)}
+.as-msg.show{display:block}
+.as-submit{width:100%;border:0;cursor:pointer;color:#fff;font:inherit;font-size:16.5px;font-weight:900;
+border-radius:16px;padding:16px;background:var(--grad);background-size:180% 100%;
+box-shadow:0 18px 40px rgba(79,70,229,.46);transition:all .22s;min-height:54px}
+.as-submit:hover:not(:disabled){background-position:90% 0;transform:translateY(-1px)}
+.as-submit:active:not(:disabled){transform:scale(.985)}
+.as-submit:disabled{opacity:.65;cursor:wait}
+.as-done{text-align:center;padding:14px 4px 4px}
+.as-done .ok-ring{width:78px;height:78px}
+.as-done .ok-ring svg{width:40px;height:40px}
+.as-done h3{margin:18px 0 8px;font-size:21px;font-weight:900}
+.as-done p{margin:0 0 20px;color:var(--muted);font-size:14px;line-height:1.75}
+body.as-open{overflow:hidden}
 </style>
 </head>
 <body>
@@ -814,6 +869,52 @@ box-shadow:var(--glass-shadow);
 
 <div class="toast" id="toast"></div>
 
+<!-- ===== 售后悬浮浮窗 ===== -->
+<button class="as-fab" id="asFab" type="button" aria-haspopup="dialog" aria-controls="asOverlay">
+<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13a8 8 0 0 1 16 0"/><rect x="2.5" y="13" width="4.5" height="6.5" rx="2.2"/><rect x="17" y="13" width="4.5" height="6.5" rx="2.2"/><path d="M19.5 19.5c0 1.4-1.6 2.5-4 2.5h-2"/></svg>
+<span data-i18n="asBtn">售后</span>
+</button>
+
+<div class="as-overlay" id="asOverlay" aria-hidden="true">
+<div class="as-sheet" role="dialog" aria-modal="true" aria-labelledby="asTitle">
+<div class="as-head">
+<span class="as-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13a8 8 0 0 1 16 0"/><rect x="2.5" y="13" width="4.5" height="6.5" rx="2.2"/><rect x="17" y="13" width="4.5" height="6.5" rx="2.2"/><path d="M19.5 19.5c0 1.4-1.6 2.5-4 2.5h-2"/></svg></span>
+<div>
+<h2 id="asTitle" data-i18n="asTitle">售后服务</h2>
+<p data-i18n="asSub">填写订单号、联系方式和问题描述，提交后我们会尽快联系你。</p>
+</div>
+<button class="as-x" id="asClose" type="button" data-i18n-aria="asClose" aria-label="关闭">✕</button>
+</div>
+
+<form class="as-form" id="asForm" novalidate>
+<div class="as-field" id="asOrderField">
+<label for="asOrder"><span data-i18n="asOrder">订单号</span><small data-i18n="required">必填</small></label>
+<input id="asOrder" type="text" data-i18n-ph="asOrderPh" placeholder="输入订单号，如 LD260101ABC123" autocomplete="off" spellcheck="false" maxlength="40" />
+</div>
+<div class="as-field" id="asContactField">
+<label for="asContact"><span data-i18n="labelContact">联系方式</span><small data-i18n="required">必填</small></label>
+<input id="asContact" type="text" data-i18n-ph="contactPh" placeholder="微信号 / 手机号 / 邮箱" autocomplete="off" spellcheck="false" maxlength="40" />
+</div>
+<div class="as-field" id="asIssueField">
+<label for="asIssue"><span data-i18n="asIssue">问题描述</span><small data-i18n="required">必填</small></label>
+<textarea id="asIssue" data-i18n-ph="asIssuePh" placeholder="请描述遇到的问题，如：已付款未处理 / 账号无法登录" maxlength="1000"></textarea>
+</div>
+<p class="as-msg" id="asMsg" role="alert"></p>
+<button class="as-submit" id="asSubmit" type="submit" data-i18n="asSubmit">提交售后申请</button>
+</form>
+
+<div class="as-done" id="asDone" hidden>
+<div class="ok-ring">
+<svg viewBox="0 0 52 52" aria-hidden="true"><path d="M12 27 L22 37 L41 16"/></svg>
+</div>
+<h3 data-i18n="asOkTitle">提交成功</h3>
+<p data-i18n="asOkP">已收到你的售后申请，我们会通过你留的联系方式尽快处理。</p>
+<button class="as-submit" id="asDoneBtn" type="button" data-i18n="asDoneBtn">完成</button>
+<button class="ghost" id="asAgainBtn" type="button" data-i18n="asAgain">再提交一条</button>
+</div>
+</div>
+</div>
+
 <script>
 (function(){
 "use strict";
@@ -852,7 +953,14 @@ codeLabel:"邀请码：", contactLabel:"联系方式：",
 scanPre:"打开", scanMid:"扫一扫，按上方金额付款", remarkPre:"付款备注填", remarkPost:"，方便核对",
 remarkCode:"邀请码 ", remarkContact:"联系方式 ",
 payAli:"支付宝", payWx:"微信支付", appAli:"支付宝", appWx:"微信", qrAli:"支付宝收款码", qrWx:"微信收款码",
-docTitle:"大地之子 · Muse 服务", orderHead:"大地之子订单"
+docTitle:"大地之子 · Muse 服务", orderHead:"大地之子订单",
+asBtn:"售后", asTitle:"售后服务", asSub:"填写订单号、联系方式和问题描述，提交后我们会尽快联系你。",
+asOrder:"订单号", asOrderPh:"输入订单号，如 LD260101ABC123",
+asIssue:"问题描述", asIssuePh:"请描述遇到的问题，如：已付款未处理 / 账号无法登录",
+asSubmit:"提交售后申请", asSubmitting:"提交中…", asClose:"关闭", asDoneBtn:"完成",
+asOkTitle:"提交成功", asOkP:"已收到你的售后申请，我们会通过你留的联系方式尽快处理。",
+asAgain:"再提交一条", asErrOrder:"请填写订单号。", asErrContact:"请填写联系方式（微信号 / 手机号 / 邮箱）。",
+asErrIssue:"请简单描述一下遇到的问题。", asFail:"提交失败，请检查网络后重试。", asOkToast:"售后申请已提交"
 },
 en: {
 shopSub:"Sincere service", catTitle:"Swipe to choose", swipeHint:"Swipe", level1:"Categories",
@@ -888,7 +996,14 @@ codeLabel:"Invite code: ", contactLabel:"Contact: ",
 scanPre:"Open ", scanMid:" and scan to pay the amount above", remarkPre:"Put ", remarkPost:" in the payment note so we can match it",
 remarkCode:"invite code ", remarkContact:"contact ",
 payAli:"Alipay", payWx:"WeChat Pay", appAli:"Alipay", appWx:"WeChat", qrAli:"Alipay payment QR code", qrWx:"WeChat payment QR code",
-docTitle:"大地之子 · Muse Services", orderHead:"大地之子 order"
+docTitle:"大地之子 · Muse Services", orderHead:"大地之子 order",
+asBtn:"Support", asTitle:"After-sales support", asSub:"Leave your order no., contact and a description of the issue — we'll get back to you soon.",
+asOrder:"Order no.", asOrderPh:"Enter your order no., e.g. LD260101ABC123",
+asIssue:"Issue description", asIssuePh:"Describe the issue, e.g. paid but not processed / can't log in",
+asSubmit:"Submit request", asSubmitting:"Submitting…", asClose:"Close", asDoneBtn:"Done",
+asOkTitle:"Submitted", asOkP:"We've received your request and will contact you via the details you left.",
+asAgain:"Submit another", asErrOrder:"Please enter your order no.", asErrContact:"Please leave a contact (WeChat ID / phone / email).",
+asErrIssue:"Please briefly describe the issue.", asFail:"Submission failed — check your connection and try again.", asOkToast:"Support request submitted"
 }
 };
 var PAYS = {
@@ -946,6 +1061,7 @@ b.classList.toggle("sel", on); b.setAttribute("aria-pressed", on ? "true" : "fal
 document.querySelectorAll("[data-i18n]").forEach(function(el){ el.textContent = t(el.getAttribute("data-i18n"));});
 document.querySelectorAll("[data-i18n-html]").forEach(function(el){ el.innerHTML = t(el.getAttribute("data-i18n-html"));});
 document.querySelectorAll("[data-i18n-ph]").forEach(function(el){ el.placeholder = t(el.getAttribute("data-i18n-ph"));});
+document.querySelectorAll("[data-i18n-aria]").forEach(function(el){ el.setAttribute("aria-label", t(el.getAttribute("data-i18n-aria")));});
 $("codeHint").textContent = t("codeHint"); $("codeHint").classList.remove("bad");
 $("contactHint").textContent = t("contactHint"); $("contactHint").classList.remove("bad");
 $("acctContactHint").textContent = t("contactHint"); $("acctContactHint").classList.remove("bad");
@@ -1271,6 +1387,91 @@ copyText(lines.join("\n"), t("infoCopied"));
 });
 $("againBtn").addEventListener("click", goShop);
 
+/* ===== 售后悬浮浮窗 ===== */
+var asOverlay = $("asOverlay"), asForm = $("asForm"), asDone = $("asDone"), asMsg = $("asMsg"), asSubmit = $("asSubmit");
+var asSubmitting = false;
+function asShowMsg(msg){
+asMsg.textContent = msg || "";
+asMsg.classList.toggle("show", !!msg);
+}
+function asOpen(){
+/* 已有订单/联系方式时自动带入，省得重填 */
+if (state.order && !$("asOrder").value.trim()) $("asOrder").value = state.order;
+var knownContact = state.contact || $("contact").value.trim() || $("acctContact").value.trim();
+if (knownContact && !$("asContact").value.trim()) $("asContact").value = knownContact;
+asOverlay.classList.add("on");
+asOverlay.setAttribute("aria-hidden", "false");
+document.body.classList.add("as-open");
+setTimeout(function(){
+($("asOrder").value.trim() ? ($("asContact").value.trim() ? $("asIssue") : $("asContact")) : $("asOrder")).focus();
+}, 60);
+}
+function asClose(){
+if (asSubmitting) return;
+asOverlay.classList.remove("on");
+asOverlay.setAttribute("aria-hidden", "true");
+document.body.classList.remove("as-open");
+$("asFab").focus();
+}
+$("asFab").addEventListener("click", asOpen);
+$("asClose").addEventListener("click", asClose);
+$("asDoneBtn").addEventListener("click", asClose);
+asOverlay.addEventListener("click", function(e){ if (e.target === asOverlay) asClose();});
+document.addEventListener("keydown", function(e){
+if (e.key === "Escape" && asOverlay.classList.contains("on")) asClose();
+});
+$("asAgainBtn").addEventListener("click", function(){
+asDone.hidden = true;
+asForm.hidden = false;
+asShowMsg("");
+$("asIssue").value = "";
+$("asIssue").focus();
+});
+[["asOrder","asOrderField"],["asContact","asContactField"],["asIssue","asIssueField"]].forEach(function(pair){
+$(pair[0]).addEventListener("input", function(){
+$(pair[1]).classList.remove("err");
+asShowMsg("");
+});
+});
+function asInvalid(inputId, fieldId, msgKey){
+$(fieldId).classList.add("err");
+asShowMsg(t(msgKey));
+$(inputId).focus();
+}
+asForm.addEventListener("submit", function(e){
+e.preventDefault();
+if (asSubmitting) return;
+var orderId = $("asOrder").value.trim();
+var contact = $("asContact").value.trim();
+var issue = $("asIssue").value.trim();
+if (!orderId) { asInvalid("asOrder", "asOrderField", "asErrOrder"); return;}
+if (contact.length < 4) { asInvalid("asContact", "asContactField", "asErrContact"); return;}
+if (issue.length < 2) { asInvalid("asIssue", "asIssueField", "asErrIssue"); return;}
+asSubmitting = true;
+asSubmit.disabled = true;
+asSubmit.textContent = t("asSubmitting");
+asShowMsg("");
+fetch("/api/after-sales", {
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({orderId:orderId, contact:contact, issue:issue})
+}).then(function(res){
+if (!res.ok) throw new Error("HTTP " + res.status);
+return res.json().catch(function(){ return {};});
+}).then(function(){
+asForm.hidden = true;
+asDone.hidden = false;
+$("asIssue").value = "";
+toast(t("asOkToast"));
+}).catch(function(){
+asShowMsg(t("asFail"));
+}).then(function(){
+asSubmitting = false;
+asSubmit.disabled = false;
+asSubmit.textContent = t("asSubmit");
+});
+});
+
 /* ===== 粒子背景 ===== */
 var canvas = $("particles"), ctx = canvas.getContext("2d");
 var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1310,31 +1511,23 @@ applyFilter();
 })();
 </script>
 <script>
-/* 订单同步：点「我已支付」时把订单发到后端 /api/orders（最小侵入，不改原页面逻辑） */
 (function(){
-  var sent={};
-  function submit(){
-    try{
-      var s=window.state; if(!s||!s.order||sent[s.order]) return;
-      var planName, amount;
-      if(s.product==="account"){ planName="muse成品账号"; amount=9; }
-      else if(s.plan==="full"){ planName="一次拉满"; amount=15; }
-      else if(s.plan==="three"){ planName="3次"; amount=3; }
-      else { planName="自选 "+s.custom+" 次"; amount=s.custom; }
-      var payload={orderId:s.order, inviteCode:s.code||"", contact:s.contact||"",
-        product:s.product==="account"?"muse成品账号":"Muse 邀请服务",
-        plan:planName, custom:s.plan==="custom"?s.custom:null,
-        amount:amount, payMethod:s.pay};
-      sent[s.order]=true;
-      fetch("/api/orders",{method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify(payload),keepalive:true})
-        .then(function(r){ if(!r.ok) delete sent[s.order]; })
-        .catch(function(){ delete sent[s.order]; });
-    }catch(e){}
-  }
-  document.addEventListener("click",function(e){
-    if(e.target && e.target.closest && e.target.closest("#paidBtn")) submit();
-  },true);
+var submitted={};
+document.addEventListener("click",function(e){
+  if(!e.target.closest||!e.target.closest("#paidBtn"))return;
+  var st=window.state||{};
+  var orderId=st.order||"";
+  if(!orderId||submitted[orderId])return;
+  submitted[orderId]=true;
+  var product=st.product==="account"?"muse成品账号":"Muse 邀请服务";
+  var plan=st.product==="account"?"muse成品账号":(st.plan==="full"?"一次拉满":(st.plan==="three"?"3次":"自选"));
+  var amount=st.product==="account"?9:(st.plan==="full"?15:(st.plan==="three"?3:Number(st.custom)||0));
+  fetch("/api/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+    orderId:orderId,inviteCode:st.code||"",contact:st.contact||"",product:product,plan:plan,
+    custom:st.plan==="custom"?Number(st.custom)||0:undefined,amount:amount,
+    payMethod:st.pay==="wechat"?"微信":"支付宝"
+  })}).catch(function(){delete submitted[orderId];});
+},true);
 })();
 </script>
 </body>
