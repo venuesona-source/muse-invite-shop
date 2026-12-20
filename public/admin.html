@@ -42,6 +42,28 @@ td.amt{font-weight:800}
 .reply-cell .done{background:var(--chip);border:1px solid var(--line);border-radius:12px;padding:8px 11px;margin-bottom:8px;word-break:break-word}
 .reply-row{display:flex;gap:8px}.reply-row input{flex:1;min-width:0;padding:10px 12px;font-size:14px}
 .reply-row .btn{padding:10px 16px;white-space:nowrap}.reply-row .btn:disabled{opacity:.55}
+.chat{display:grid;grid-template-columns:270px 1fr;gap:14px;margin-top:8px}
+.conv-list{display:flex;flex-direction:column;gap:8px;max-height:520px;overflow-y:auto;padding-right:2px}
+.conv{padding:12px 14px;border-radius:18px;border:1px solid var(--line);background:rgba(255,255,255,.22);cursor:pointer;text-align:left;color:var(--text);font:inherit;width:100%}
+@media(prefers-color-scheme:dark){.conv{background:rgba(255,255,255,.05)}}
+.conv.on{background:linear-gradient(120deg,rgba(124,58,237,.85),rgba(79,70,229,.85) 45%,rgba(14,165,233,.85));color:#fff}
+.conv .t{font-weight:800;font-size:14px;display:flex;gap:8px;align-items:center;word-break:break-all}
+.conv .p{font-size:12px;opacity:.75;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conv .tm{font-size:11px;opacity:.6;margin-top:2px}
+.unread{background:#e11d48;color:#fff;border-radius:999px;font-size:11px;padding:1px 8px;font-weight:800}
+.chat-main{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:20px;background:rgba(255,255,255,.16);min-height:420px;overflow:hidden}
+@media(prefers-color-scheme:dark){.chat-main{background:rgba(255,255,255,.04)}}
+.chat-head{padding:13px 16px;border-bottom:1px solid var(--line);font-weight:800;font-size:14px;word-break:break-all}
+.chat-head span{display:block;font-weight:400;color:var(--muted);font-size:12px;margin-top:2px}
+.msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px;max-height:420px}
+.msg{max-width:78%;padding:10px 14px;border-radius:18px;font-size:14px;line-height:1.55;word-break:break-word;white-space:pre-wrap}
+.msg small{display:block;font-size:11px;opacity:.65;margin-top:4px}
+.msg.cust{align-self:flex-start;background:rgba(255,255,255,.55);border:1px solid var(--line);border-bottom-left-radius:6px}
+@media(prefers-color-scheme:dark){.msg.cust{background:rgba(255,255,255,.1)}}
+.msg.adm{align-self:flex-end;background:linear-gradient(120deg,rgba(124,58,237,.9),rgba(79,70,229,.9) 45%,rgba(14,165,233,.9));color:#fff;border-bottom-right-radius:6px}
+.chat-send{display:flex;gap:9px;padding:12px;border-top:1px solid var(--line)}
+.chat-send input{flex:1;min-width:0}
+@media(max-width:700px){.chat{grid-template-columns:1fr}.conv-list{flex-direction:row;overflow-x:auto;max-height:none}.conv{min-width:180px}}
 #err{color:#e11d48;min-height:20px}
 @media(max-width:560px){.stats{grid-template-columns:1fr 1fr}.wrap{padding:18px 12px 40px}h1{font-size:22px}}
 </style></head><body class="login-mode"><div class="wrap">
@@ -54,9 +76,12 @@ td.amt{font-weight:800}
 <div class="card glass"><div class="sec-head"><h2>订单列表</h2><span class="badge">每10秒自动刷新</span><span style="flex:1"></span><button class="btn" onclick="load()">刷新</button></div>
 <table><thead><tr><th>邀请码</th><th>联系方式</th><th>订单编号</th><th>付款品类</th><th>金额</th><th>支付方式</th><th>时间</th></tr></thead><tbody id="rows"></tbody></table>
 <p id="empty" class="empty">暂无订单</p></div>
-<div class="card glass"><div class="sec-head"><h2>售后环节</h2><span class="badge">共 <b id="asTotal">0</b> 条 · 每10秒自动刷新</span></div>
-<table class="as-table"><thead><tr><th>订单号</th><th>联系方式</th><th>问题</th><th>回复</th><th>时间</th></tr></thead><tbody id="asRows"></tbody></table>
-<p id="asEmpty" class="empty">暂无售后</p></div></div>
+<div class="card glass"><div class="sec-head"><h2>售后聊天</h2><span class="badge">共 <b id="asTotal">0</b> 个会话 · 每5秒自动刷新</span></div>
+<div class="chat"><div class="conv-list" id="convList"></div>
+<div class="chat-main"><div class="chat-head" id="chatHead">选择左侧会话<span>客户消息会实时出现在这里</span></div>
+<div class="msgs" id="msgs"><p class="empty">暂无售后消息</p></div>
+<div class="chat-send"><input id="chatInput" placeholder="输入回复，回车发送"><button class="btn" id="chatSendBtn" onclick="sendChat()">发送</button></div>
+</div></div></div></div>
 </div>
 <script>
 let pwd=sessionStorage.getItem('adminPwd')||'';
@@ -70,25 +95,58 @@ async function load(){
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   rows.innerHTML=o.map(x=>`<tr><td>${esc(x.inviteCode)||'—'}</td><td>${esc(x.contact)||'—'}</td><td>${esc(x.id)}</td><td>${esc(x.product?x.product+' · ':'')}${esc(x.plan)}</td><td class="amt">¥${Number(x.amount).toFixed(2)}</td><td>${esc(x.payMethod)}</td><td>${new Date(x.time).toLocaleString('zh-CN')}</td></tr>`).join('');
   const ar=await fetch('/api/after-sales',{headers:{'x-admin-password':pwd}});
-  if(ar.ok){const a=(await ar.json()).afterSales||[];
-    asTotal.textContent=a.length;asEmpty.style.display=a.length?'none':'block';
-    if(!(document.activeElement&&document.activeElement.classList.contains('reply-input'))){
-      const drafts={};document.querySelectorAll('.reply-input').forEach(el=>{if(el.value)drafts[el.dataset.id]=el.value});
-      asRows.innerHTML=a.map(x=>`<tr><td>${esc(x.orderId)||'—'}</td><td>${esc(x.contact)||'—'}</td><td class="issue">${esc(x.issue)}</td><td class="reply-cell">${x.reply?`<div class="done">已回复：${esc(x.reply)}</div>`:''}<div class="reply-row"><input class="reply-input" data-id="${esc(x.id)}" placeholder="${x.reply?'修改回复':'输入回复'}" value="${esc(drafts[x.id]||'')}"><button class="btn" onclick="sendReply(this)">发送</button></div></td><td>${new Date(x.time).toLocaleString('zh-CN')}</td></tr>`).join('');
-      document.querySelectorAll('.reply-input').forEach(el=>el.addEventListener('keydown',e=>{if(e.key==='Enter')sendReply(el.nextElementSibling)}));
-    }}
+  if(ar.ok)renderChat((await ar.json()).afterSales||[]);
   return true;
 }
-async function sendReply(btn){
-  const input=btn.previousElementSibling,id=input.dataset.id,reply=input.value.trim();
-  if(!reply){input.focus();return}
-  btn.disabled=true;btn.textContent='发送中';
-  try{
-    const r=await fetch('/api/after-sales/reply',{method:'POST',headers:{'Content-Type':'application/json','x-admin-password':pwd},body:JSON.stringify({id,reply})});
-    if(!r.ok)throw new Error((await r.json()).error||'发送失败');
-    input.value='';input.blur();await load();
-  }catch(e){alert(e.message);btn.disabled=false;btn.textContent='发送'}
+let convs=[],selKey='',chatDraft='';
+const esc2=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function renderChat(list){
+  const map=new Map();
+  list.slice().sort((a,b)=>new Date(a.time)-new Date(b.time)).forEach(x=>{
+    const key=x.orderId?'o:'+x.orderId:'c:'+x.contact;
+    if(!map.has(key))map.set(key,{key,orderId:x.orderId||'',contact:x.contact||'',items:[]});
+    const c=map.get(key);if(x.orderId)c.orderId=x.orderId;if(x.contact)c.contact=x.contact;c.items.push(x);
+  });
+  convs=[...map.values()].sort((a,b)=>new Date(b.items[b.items.length-1].time)-new Date(a.items[a.items.length-1].time));
+  asTotal.textContent=convs.length;
+  if(!convs.find(c=>c.key===selKey))selKey=convs.length?convs[0].key:'';
+  convList.innerHTML=convs.map(c=>{
+    const last=c.items[c.items.length-1],un=c.items.filter(x=>x.issue&&!x.reply).length;
+    const prev=last.reply||last.issue||'';
+    return `<button class="conv${c.key===selKey?' on':''}" onclick="pickConv('${esc2(c.key)}')"><div class="t">${esc2(c.orderId||c.contact)}${un?`<span class="unread">${un} 待回</span>`:''}</div><div class="p">${esc2(prev)}</div><div class="tm">${new Date(last.time).toLocaleString('zh-CN')}</div></button>`;
+  }).join('')||'<p class="empty">暂无售后</p>';
+  const c=convs.find(x=>x.key===selKey);
+  const box=document.getElementById('msgs');
+  const nearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<80;
+  if(!c){chatHead.innerHTML='选择左侧会话<span>客户消息会实时出现在这里</span>';box.innerHTML='<p class="empty">暂无售后消息</p>';return}
+  chatHead.innerHTML=esc2(c.orderId||c.contact)+`<span>${c.orderId&&c.contact?'联系方式：'+esc2(c.contact):c.orderId?'订单号会话':'联系方式会话'}</span>`;
+  let html='';
+  c.items.forEach(x=>{
+    if(x.issue)html+=`<div class="msg cust">${esc2(x.issue)}<small>客户 · ${new Date(x.time).toLocaleString('zh-CN')}</small></div>`;
+    if(x.reply)html+=`<div class="msg adm">${esc2(x.reply)}<small>客服 · ${new Date(x.time).toLocaleString('zh-CN')}</small></div>`;
+  });
+  box.innerHTML=html||'<p class="empty">暂无消息</p>';
+  if(nearBottom)box.scrollTop=box.scrollHeight;
+  const inp=document.getElementById('chatInput');
+  if(document.activeElement!==inp)inp.value=chatDraft;
 }
+function pickConv(k){selKey=k;chatDraft='';document.getElementById('chatInput').value='';load().then(()=>{const b=document.getElementById('msgs');b.scrollTop=b.scrollHeight})}
+async function sendChat(){
+  const c=convs.find(x=>x.key===selKey),inp=document.getElementById('chatInput'),reply=inp.value.trim();
+  if(!c){alert('先选择会话');return}
+  if(!reply){inp.focus();return}
+  const target=[...c.items].reverse().find(x=>x.issue&&!x.reply)||c.items[c.items.length-1];
+  const btn=document.getElementById('chatSendBtn');btn.disabled=true;btn.textContent='发送中';
+  try{
+    const r=await fetch('/api/after-sales/reply',{method:'POST',headers:{'Content-Type':'application/json','x-admin-password':pwd},body:JSON.stringify({id:target.id,reply})});
+    if(!r.ok)throw new Error((await r.json()).error||'发送失败');
+    inp.value='';chatDraft='';await load();
+    const b=document.getElementById('msgs');b.scrollTop=b.scrollHeight;inp.focus();
+  }catch(e){alert(e.message)}
+  btn.disabled=false;btn.textContent='发送';
+}
+document.getElementById('chatInput').addEventListener('input',e=>chatDraft=e.target.value);
+document.getElementById('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat()});
 async function login(){pwd=document.getElementById('pwd').value;if(await load())sessionStorage.setItem('adminPwd',pwd)}
-document.getElementById('pwd').addEventListener('keydown',e=>{if(e.key==='Enter')login()});if(pwd)load();setInterval(()=>{if(pwd)load()},10000);
+document.getElementById('pwd').addEventListener('keydown',e=>{if(e.key==='Enter')login()});if(pwd)load();setInterval(()=>{if(pwd)load()},5000);
 </script></body></html>
