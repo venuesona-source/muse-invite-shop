@@ -66,7 +66,7 @@ td.amt{font-weight:800}
 @media(max-width:700px){.chat{grid-template-columns:1fr}.conv-list{flex-direction:column;overflow-y:auto;max-height:240px}.conv{min-width:0}.chat-main{min-height:340px}.msgs{max-height:46dvh}.chat-send input{font-size:16px}.chat-send .btn{flex:none;padding:12px 20px}}.conv-sel{display:flex;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}.conv-sel label{font-size:13px;font-weight:800;white-space:nowrap}.conv-sel select{flex:1;min-width:0;padding:11px 12px;border:1px solid var(--line);border-radius:13px;background:rgba(255,255,255,.4);color:var(--text);font-size:16px;outline:none}@media(prefers-color-scheme:dark){.conv-sel select{background:rgba(30,32,62,.65)}}.conv-sel select:focus{border-color:#7c3aed;box-shadow:0 0 0 4px rgba(124,58,237,.18)}
 #err{color:#e11d48;min-height:20px}
 .tabs{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:0;margin-top:16px;padding:5px;border-radius:20px}
-.tabs .thumb{position:absolute;top:5px;bottom:5px;left:5px;width:calc(50% - 5px);border-radius:15px;background:linear-gradient(120deg,rgba(124,58,237,.9),rgba(79,70,229,.9) 45%,rgba(14,165,233,.9));box-shadow:0 8px 20px rgba(79,70,229,.35),inset 0 1px 0 rgba(255,255,255,.45);transition:transform .32s cubic-bezier(.4,1.4,.4,1)}
+.tabs .thumb{pointer-events:none;position:absolute;top:5px;bottom:5px;left:5px;width:calc(50% - 5px);border-radius:15px;background:linear-gradient(120deg,rgba(124,58,237,.9),rgba(79,70,229,.9) 45%,rgba(14,165,233,.9));box-shadow:0 8px 20px rgba(79,70,229,.35),inset 0 1px 0 rgba(255,255,255,.45);transition:transform .32s cubic-bezier(.4,1.4,.4,1)}
 .tabs.as .thumb{transform:translateX(100%)}
 .tab{position:relative;z-index:1;border:0;background:transparent;padding:13px;font:inherit;font-weight:800;font-size:15px;color:var(--muted);cursor:pointer;border-radius:15px;transition:color .25s}
 .tab.on{color:#fff}
@@ -156,7 +156,16 @@ async function sendChat(){
   if(!c){chatHead.innerHTML='先点上面的会话<span>选中后即可回复</span>';return}
   if(!reply){inp.focus();return}
   const target=[...c.items].reverse().find(x=>x.issue&&!x.reply)||c.items[c.items.length-1];
-  const btn=async function delConv(k){
+  const btn=document.getElementById('chatSendBtn');btn.disabled=true;btn.textContent='发送中';
+  try{
+    const r=await fetch('/api/after-sales/reply',{method:'POST',headers:{'Content-Type':'application/json','x-admin-password':pwd},body:JSON.stringify({id:target.id,reply})});
+    if(!r.ok)throw new Error((await r.json()).error||'发送失败');
+    inp.value='';chatDraft='';await load();
+    const b=document.getElementById('msgs');b.scrollTop=b.scrollHeight;inp.focus();
+  }catch(e){chatHead.innerHTML='发送失败：'+esc2(e.message)+'<span>请重试</span>'}
+  btn.disabled=false;btn.textContent='发送';
+}
+async function delConv(k){
   const c=convs.find(x=>x.key===k);if(!c)return;
   if(!confirm('删除与 '+(c.orderId||c.contact)+' 的整段对话？'))return;
   const ids=c.items.map(x=>x.id).join(',');
@@ -172,15 +181,6 @@ document.getElementById('tabs').addEventListener('click',e=>{
   document.getElementById('view-orders').classList.toggle('on',t.dataset.view==='orders');
   document.getElementById('view-as').classList.toggle('on',t.dataset.view==='as');
 });
-document.getElementById('chatSendBtn');btn.disabled=true;btn.textContent='发送中';
-  try{
-    const r=await fetch('/api/after-sales/reply',{method:'POST',headers:{'Content-Type':'application/json','x-admin-password':pwd},body:JSON.stringify({id:target.id,reply})});
-    if(!r.ok)throw new Error((await r.json()).error||'发送失败');
-    inp.value='';chatDraft='';await load();
-    const b=document.getElementById('msgs');b.scrollTop=b.scrollHeight;inp.focus();
-  }catch(e){chatHead.innerHTML='发送失败：'+esc2(e.message)+'<span>请重试</span>'}
-  btn.disabled=false;btn.textContent='发送';
-}
 document.getElementById('convList').addEventListener('click',e=>{const b=e.target.closest('.conv');if(b)pickConv(b.dataset.key)});
 document.getElementById('chatSendBtn').addEventListener('click',sendChat);
 document.getElementById('loginBtn').addEventListener('click',login);
