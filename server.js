@@ -28,14 +28,15 @@ async function supa(table,query,opts={}){
   if(!r.ok) throw new Error('Supabase '+r.status+': '+text.slice(0,200));
   return text?JSON.parse(text):[];
 }
-const orderToRow=o=>({id:o.id,invite_code:o.inviteCode,contact:o.contact,product:o.product,plan:o.plan,amount:o.amount,pay_method:o.payMethod,time:o.time});
-const rowToOrder=r=>({id:r.id,inviteCode:r.invite_code||'',contact:r.contact||'',product:r.product||'',plan:r.plan||'',amount:Number(r.amount)||0,payMethod:r.pay_method||'',time:r.time});
-const afterToRow=a=>{const r={id:a.id,order_id:a.orderId,contact:a.contact,issue:a.issue,time:a.time};if(a.reply)r.reply=a.reply;return r};
+const orderToRow=o=>({id:o.id,invite_code:o.inviteCode,contact:o.contact,product:o.product,plan:o.plan,amount:o.amount,pay_method:o.payMethod});
+const rowToOrder=r=>({id:r.id,inviteCode:r.invite_code||'',contact:r.contact||'',product:r.product||'',plan:r.plan||'',amount:Number(r.amount)||0,payMethod:r.pay_method||'',time:r.time||r.created_at});
+// after_sales.id 是 bigint 自增、时间列 created_at 由数据库生成，都不要传
+const afterToRow=a=>{const r={order_id:a.orderId,contact:a.contact,issue:a.issue};if(a.reply)r.reply=a.reply;return r};
 const rowToAfter=r=>({id:r.id,orderId:r.order_id||'',contact:r.contact||'',issue:r.issue||'',reply:r.reply||'',time:r.time||r.created_at});
 
 // ---- 存储层：Supabase 优先，失败/未配置回退本地 JSON ----
 async function listOrders(){
-  if(USE_SUPABASE){try{return (await supa('orders','select=*&order=time.desc&limit=500')).map(rowToOrder)}catch(e){console.error(e.message)}}
+  if(USE_SUPABASE){try{return (await supa('orders','select=*&order=created_at.desc&limit=500')).map(rowToOrder)}catch(e){console.error(e.message)}}
   return readOrders();
 }
 async function findOrder(id){
@@ -49,34 +50,44 @@ async function insertOrder(order){
 async function lookupOrders(orderId,contact){
   if(USE_SUPABASE){try{
     const q=orderId?'id=eq.'+encodeURIComponent(orderId):'contact=eq.'+encodeURIComponent(contact);
-    return (await supa('orders','select=*&'+q+'&order=time.desc&limit=20')).map(rowToOrder);
+    return (await supa('orders','select=*&'+q+'&order=created_at.desc&limit=20')).map(rowToOrder);
   }catch(e){console.error(e.message)}}
   return readOrders().filter(o=>orderId?o.id===orderId:o.contact===contact).slice(0,20);
 }
 async function listAfterSales(){
-  if(USE_SUPABASE){try{return (await supa('after_sales','select=*&limit=500')).map(rowToAfter)}catch(e){console.error(e.message)}}
+  if(USE_SUPABASE){try{return (await supa('after_sales','select=*&order=created_at.asc&limit=500')).map(rowToAfter)}catch(e){console.error(e.message)}}
   return readAfterSales();
 }
 async function insertAfterSales(item){
-  if(USE_SUPABASE){try{await supa('after_sales','',{method:'POST',body:afterToRow(item)});return}catch(e){console.error(e.message)}}
-  const list=readAfterSales();list.unshift(item);saveAfterSales(list);
+  if(USE_SUPABASE){try{const rows=await supa('after_sales','',{method:'POST',body:afterToRow(item)});if(rows.length)return rowToAfter(rows[0])}catch(e){console.error(e.message)}}
+  const list=readAfterSales();list.unshift(item);saveAfterSales(list);return item;
 }
+// 多轮回复：目标行还没回复就填 reply；已回复则追加一行纯回复，历史不覆盖
 async function replyAfterSales(id,reply){
   if(USE_SUPABASE){try{
-    const rows=await supa('after_sales','id=eq.'+encodeURIComponent(id),{method:'PATCH',body:{reply}});
-    if(rows.length)return rowToAfter(rows[0]);
+    const found=await supa('after_sales','select=*&id=eq.'+encodeURIComponent(id)+'&limit=1');
+    if(!found.length)return null;
+    if(!found[0].reply){
+      const rows=await supa('after_sales','id=eq.'+encodeURIComponent(id),{method:'PATCH',body:{reply}});
+      if(rows.length)return rowToAfter(rows[0]);
+    }else{
+      const rows=await supa('after_sales','',{method:'POST',body:{order_id:found[0].order_id,contact:found[0].contact,issue:'',reply}});
+      if(rows.length)return rowToAfter(rows[0]);
+    }
     return null;
   }catch(e){console.error(e.message)}}
   const list=readAfterSales(),item=list.find(x=>String(x.id)===String(id));
   if(!item)return null;
-  item.reply=reply;saveAfterSales(list);return item;
+  if(!item.reply){item.reply=reply;saveAfterSales(list);return item}
+  const extra={id:'AS'+Date.now().toString(36).toUpperCase(),orderId:item.orderId,contact:item.contact,issue:'',reply,time:new Date().toISOString()};
+  list.unshift(extra);saveAfterSales(list);return extra;
 }
 async function lookupAfterSales(orderId,contact){
   if(USE_SUPABASE){try{
     const q=orderId?'order_id=eq.'+encodeURIComponent(orderId):'contact=eq.'+encodeURIComponent(contact);
-    return (await supa('after_sales','select=*&'+q+'&limit=20')).map(rowToAfter);
+    return (await supa('after_sales','select=*&'+q+'&order=created_at.asc&limit=200')).map(rowToAfter);
   }catch(e){console.error(e.message)}}
-  return readAfterSales().filter(x=>orderId?x.orderId===orderId:x.contact===contact).slice(0,20);
+  return readAfterSales().filter(x=>orderId?x.orderId===orderId:x.contact===contact).sort((a,b)=>new Date(a.time)-new Date(b.time)).slice(-200);
 }
 
 // 服务端定价，前端改不了金额
@@ -136,8 +147,8 @@ http.createServer((req,res)=>{
       if(!issue) return json(res,400,{error:'请填写售后问题'});
       const item={id:'AS'+new Date().toISOString().slice(2,10).replace(/-/g,'')+crypto.randomBytes(3).toString('hex').toUpperCase(),
         orderId,contact,issue,reply:'',time:new Date().toISOString()};
-      await insertAfterSales(item);
-      json(res,201,{ok:true,item});
+      const saved=await insertAfterSales(item);
+      json(res,201,{ok:true,item:saved});
     }catch(e){json(res,400,{error:'数据格式错误'})}});
     return;
   }
@@ -155,6 +166,21 @@ http.createServer((req,res)=>{
       if(!item) return json(res,404,{error:'售后记录不存在'});
       json(res,200,{ok:true,item});
     }catch(e){json(res,400,{error:'数据格式错误'})}});
+    return;
+  }
+  // 多轮对话：订单号或联系方式二选一，返回按时间排好的消息列表
+  if(url.pathname==='/api/after-sales/thread'&&req.method==='GET'){
+    const orderId=String(url.searchParams.get('orderId')||'').trim().slice(0,64);
+    const contact=String(url.searchParams.get('contact')||'').trim().slice(0,128);
+    if(!orderId&&!contact) return json(res,400,{error:'请填写订单号或联系方式'});
+    lookupAfterSales(orderId,contact).then(items=>{
+      const messages=[];
+      items.slice().sort((a,b)=>new Date(a.time)-new Date(b.time)).forEach(x=>{
+        if(x.issue)messages.push({id:x.id,role:'customer',text:x.issue,time:x.time});
+        if(x.reply)messages.push({id:x.id,role:'admin',text:x.reply,time:x.time});
+      });
+      json(res,200,{ok:true,orderId,contact,messages,items});
+    });
     return;
   }
   // 客户查自己的售后及回复：订单号或联系方式二选一
@@ -178,8 +204,8 @@ http.createServer((req,res)=>{
 
 /*
 Supabase 建表 SQL（在 Supabase SQL Editor 执行一次）：
-create table orders(id text primary key, invite_code text, contact text, product text, plan text, amount numeric, pay_method text, time timestamptz);
-create table after_sales(id text primary key, order_id text, contact text, issue text, reply text, time timestamptz);
+create table orders(id text primary key, invite_code text, contact text, product text, plan text, amount numeric, pay_method text, created_at timestamptz default now());
+create table after_sales(id bigint generated always as identity primary key, order_id text, contact text, issue text, reply text, created_at timestamptz default now());
 -- 已有 after_sales 表时，只需执行这一句加回复列：
 alter table after_sales add column if not exists reply text;
 alter table orders disable row level security;
