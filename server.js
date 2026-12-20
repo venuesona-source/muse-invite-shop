@@ -82,6 +82,19 @@ async function replyAfterSales(id,reply){
   const extra={id:'AS'+Date.now().toString(36).toUpperCase(),orderId:item.orderId,contact:item.contact,issue:'',reply,time:new Date().toISOString()};
   list.unshift(extra);saveAfterSales(list);return extra;
 }
+async function deleteAfterSales(ids,orderId,contact){
+  if(USE_SUPABASE){try{
+    let q;
+    if(ids.length) q='id=in.('+ids.map(encodeURIComponent).join(',')+')';
+    else if(orderId&&contact) q='or=(order_id.eq.'+encodeURIComponent(orderId)+',contact.eq.'+encodeURIComponent(contact)+')';
+    else q=orderId?'order_id=eq.'+encodeURIComponent(orderId):'contact=eq.'+encodeURIComponent(contact);
+    const rows=await supa('after_sales',q,{method:'DELETE'});
+    return rows.length;
+  }catch(e){console.error(e.message)}}
+  const list=readAfterSales();
+  const keep=list.filter(x=>!(ids.length?ids.includes(String(x.id)):((orderId&&x.orderId===orderId)||(contact&&x.contact===contact))));
+  saveAfterSales(keep);return list.length-keep.length;
+}
 async function lookupAfterSales(orderId,contact){
   if(USE_SUPABASE){try{
     const q=orderId?'order_id=eq.'+encodeURIComponent(orderId):'contact=eq.'+encodeURIComponent(contact);
@@ -189,6 +202,16 @@ http.createServer((req,res)=>{
     const contact=String(url.searchParams.get('contact')||'').trim().slice(0,128);
     if(!orderId&&!contact) return json(res,400,{error:'请填写订单号或联系方式'});
     lookupAfterSales(orderId,contact).then(afterSales=>json(res,200,{ok:true,afterSales}));
+    return;
+  }
+  // 后台删除售后对话：?id= 单条，或 ?ids=1,2,3，或 ?orderId=&contact= 整段对话
+  if(url.pathname==='/api/after-sales'&&req.method==='DELETE'){
+    if(req.headers['x-admin-password']!==ADMIN_PASSWORD) return json(res,401,{error:'密码错误'});
+    const ids=String(url.searchParams.get('ids')||url.searchParams.get('id')||'').split(',').map(x=>x.trim()).filter(Boolean).slice(0,500);
+    const orderId=String(url.searchParams.get('orderId')||'').trim().slice(0,64);
+    const contact=String(url.searchParams.get('contact')||'').trim().slice(0,128);
+    if(!ids.length&&!orderId&&!contact) return json(res,400,{error:'缺少要删除的对话'});
+    deleteAfterSales(ids,orderId,contact).then(n=>json(res,200,{ok:true,deleted:n}));
     return;
   }
   if(url.pathname==='/api/after-sales'&&req.method==='GET'){
