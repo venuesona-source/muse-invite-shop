@@ -26,7 +26,7 @@ input{padding:13px 15px;border:1px solid var(--line);border-radius:15px;backgrou
 @media(prefers-color-scheme:dark){input{background:rgba(255,255,255,.07)}}
 input:focus{border-color:#7c3aed;box-shadow:0 0 0 4px rgba(124,58,237,.18)}
 .btn{padding:12px 22px;border:1px solid rgba(255,255,255,.4);border-radius:15px;background:linear-gradient(120deg,rgba(124,58,237,.88),rgba(79,70,229,.88) 45%,rgba(14,165,233,.88));color:#fff;font-weight:800;cursor:pointer;box-shadow:0 10px 24px rgba(79,70,229,.35),inset 0 1px 0 rgba(255,255,255,.45);transition:transform .15s}
-.btn:active{transform:scale(.96)}
+.btn:active{transform:scale(.96)}button,input{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:13px}
 .stat{border-radius:24px;padding:20px;text-align:center;color:var(--muted);font-size:14px}
 .stat b{font-size:32px;display:block;margin-top:4px;color:var(--text);background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
@@ -61,33 +61,33 @@ td.amt{font-weight:800}
 .msg.cust{align-self:flex-start;background:rgba(255,255,255,.55);border:1px solid var(--line);border-bottom-left-radius:6px}
 @media(prefers-color-scheme:dark){.msg.cust{background:rgba(255,255,255,.1)}}
 .msg.adm{align-self:flex-end;background:linear-gradient(120deg,rgba(124,58,237,.9),rgba(79,70,229,.9) 45%,rgba(14,165,233,.9));color:#fff;border-bottom-right-radius:6px}
-.chat-send{display:flex;gap:9px;padding:12px;border-top:1px solid var(--line)}
+.chat-send{display:flex;gap:9px;padding:12px;border-top:1px solid var(--line);position:sticky;bottom:0;background:rgba(255,255,255,.35);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);z-index:2}
 .chat-send input{flex:1;min-width:0}
-@media(max-width:700px){.chat{grid-template-columns:1fr}.conv-list{flex-direction:row;overflow-x:auto;max-height:none}.conv{min-width:180px}}
+@media(max-width:700px){.chat{grid-template-columns:1fr}.conv-list{flex-direction:row;overflow-x:auto;max-height:none}.conv{min-width:180px}.chat-main{min-height:340px}.msgs{max-height:46dvh}.chat-send input{font-size:16px}.chat-send .btn{flex:none;padding:12px 20px}}
 #err{color:#e11d48;min-height:20px}
 @media(max-width:560px){.stats{grid-template-columns:1fr 1fr}.wrap{padding:18px 12px 40px}h1{font-size:22px}}
 </style></head><body class="login-mode"><div class="wrap">
 <div class="head"><div class="logo">m</div><div><h1>订单后台</h1><div class="sub">大地之子 · 真挚的服务</div></div></div>
 <div id="login" class="card glass"><p>输入后台密码（部署时设置的环境变量 ADMIN_PASSWORD）</p>
-<input id="pwd" type="password" placeholder="后台密码"> <button class="btn" onclick="login()">登录</button>
+<input id="pwd" type="password" placeholder="后台密码"> <button class="btn" type="button" id="loginBtn">登录</button>
 <p id="err"></p></div>
 <div id="panel" class="hidden">
 <div class="stats"><div class="stat glass">总单数<b id="total">0</b></div><div class="stat glass">总金额<b id="sum">¥0</b></div></div>
-<div class="card glass"><div class="sec-head"><h2>订单列表</h2><span class="badge">每10秒自动刷新</span><span style="flex:1"></span><button class="btn" onclick="load()">刷新</button></div>
+<div class="card glass"><div class="sec-head"><h2>订单列表</h2><span class="badge">每10秒自动刷新</span><span style="flex:1"></span><button class="btn" type="button" id="refreshBtn">刷新</button></div>
 <table><thead><tr><th>邀请码</th><th>联系方式</th><th>订单编号</th><th>付款品类</th><th>金额</th><th>支付方式</th><th>时间</th></tr></thead><tbody id="rows"></tbody></table>
 <p id="empty" class="empty">暂无订单</p></div>
 <div class="card glass"><div class="sec-head"><h2>售后聊天</h2><span class="badge">共 <b id="asTotal">0</b> 个会话 · 每5秒自动刷新</span></div>
 <div class="chat"><div class="conv-list" id="convList"></div>
 <div class="chat-main"><div class="chat-head" id="chatHead">选择左侧会话<span>客户消息会实时出现在这里</span></div>
 <div class="msgs" id="msgs"><p class="empty">暂无售后消息</p></div>
-<div class="chat-send"><input id="chatInput" placeholder="输入回复，回车发送"><button class="btn" id="chatSendBtn" onclick="sendChat()">发送</button></div>
+<div class="chat-send"><input id="chatInput" placeholder="点这里输入回复" autocomplete="off" enterkeyhint="send"><button class="btn" type="button" id="chatSendBtn">发送</button></div>
 </div></div></div></div>
 </div>
 <script>
-let pwd=sessionStorage.getItem('adminPwd')||'';
+let pwd='';try{pwd=sessionStorage.getItem('adminPwd')||''}catch(e){}
 async function load(){
   const r=await fetch('/api/orders',{headers:{'x-admin-password':pwd}});
-  if(!r.ok){err.textContent='密码错误';sessionStorage.removeItem('adminPwd');return false}
+  if(!r.ok){err.textContent='密码错误';try{sessionStorage.removeItem('adminPwd')}catch(e){};return false}
   const d=await r.json(),o=d.orders;
   loginEl=document.getElementById('login');loginEl.classList.add('hidden');panel.classList.remove('hidden');document.body.classList.remove('login-mode');
   total.textContent=o.length;sum.textContent='¥'+o.reduce((a,x)=>a+x.amount,0).toFixed(2);
@@ -98,9 +98,11 @@ async function load(){
   if(ar.ok)renderChat((await ar.json()).afterSales||[]);
   return true;
 }
-let convs=[],selKey='',chatDraft='';
+let convs=[],selKey='',chatDraft='',lastChatHash='';
 const esc2=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function renderChat(list){
+  const hash=JSON.stringify(list)+'|'+selKey;
+  if(hash===lastChatHash)return;lastChatHash=hash;
   const map=new Map();
   list.slice().sort((a,b)=>new Date(a.time)-new Date(b.time)).forEach(x=>{
     const key=x.orderId?'o:'+x.orderId:'c:'+x.contact;
@@ -113,7 +115,7 @@ function renderChat(list){
   convList.innerHTML=convs.map(c=>{
     const last=c.items[c.items.length-1],un=c.items.filter(x=>x.issue&&!x.reply).length;
     const prev=last.reply||last.issue||'';
-    return `<button class="conv${c.key===selKey?' on':''}" onclick="pickConv('${esc2(c.key)}')"><div class="t">${esc2(c.orderId||c.contact)}${un?`<span class="unread">${un} 待回</span>`:''}</div><div class="p">${esc2(prev)}</div><div class="tm">${new Date(last.time).toLocaleString('zh-CN')}</div></button>`;
+    return `<button type="button" class="conv${c.key===selKey?' on':''}" data-key="${esc2(c.key)}"><div class="t">${esc2(c.orderId||c.contact)}${un?`<span class="unread">${un} 待回</span>`:''}</div><div class="p">${esc2(prev)}</div><div class="tm">${new Date(last.time).toLocaleString('zh-CN')}</div></button>`;
   }).join('')||'<p class="empty">暂无售后</p>';
   const c=convs.find(x=>x.key===selKey);
   const box=document.getElementById('msgs');
@@ -130,10 +132,13 @@ function renderChat(list){
   const inp=document.getElementById('chatInput');
   if(document.activeElement!==inp)inp.value=chatDraft;
 }
-function pickConv(k){selKey=k;chatDraft='';document.getElementById('chatInput').value='';load().then(()=>{const b=document.getElementById('msgs');b.scrollTop=b.scrollHeight})}
+function pickConv(k){selKey=k;chatDraft='';lastChatHash='';
+  const inp=document.getElementById('chatInput');inp.value='';
+  load().then(()=>{const b=document.getElementById('msgs');b.scrollTop=b.scrollHeight;
+    document.querySelector('.chat-main').scrollIntoView({behavior:'smooth',block:'nearest'});inp.focus()})}
 async function sendChat(){
   const c=convs.find(x=>x.key===selKey),inp=document.getElementById('chatInput'),reply=inp.value.trim();
-  if(!c){alert('先选择会话');return}
+  if(!c){chatHead.innerHTML='先点上面的会话<span>选中后即可回复</span>';return}
   if(!reply){inp.focus();return}
   const target=[...c.items].reverse().find(x=>x.issue&&!x.reply)||c.items[c.items.length-1];
   const btn=document.getElementById('chatSendBtn');btn.disabled=true;btn.textContent='发送中';
@@ -142,11 +147,15 @@ async function sendChat(){
     if(!r.ok)throw new Error((await r.json()).error||'发送失败');
     inp.value='';chatDraft='';await load();
     const b=document.getElementById('msgs');b.scrollTop=b.scrollHeight;inp.focus();
-  }catch(e){alert(e.message)}
+  }catch(e){chatHead.innerHTML='发送失败：'+esc2(e.message)+'<span>请重试</span>'}
   btn.disabled=false;btn.textContent='发送';
 }
+document.getElementById('convList').addEventListener('click',e=>{const b=e.target.closest('.conv');if(b)pickConv(b.dataset.key)});
+document.getElementById('chatSendBtn').addEventListener('click',sendChat);
+document.getElementById('loginBtn').addEventListener('click',login);
+document.getElementById('refreshBtn').addEventListener('click',()=>load());
 document.getElementById('chatInput').addEventListener('input',e=>chatDraft=e.target.value);
 document.getElementById('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat()});
-async function login(){pwd=document.getElementById('pwd').value;if(await load())sessionStorage.setItem('adminPwd',pwd)}
+async function login(){pwd=document.getElementById('pwd').value;if(await load())try{sessionStorage.setItem('adminPwd',pwd)}catch(e){}}
 document.getElementById('pwd').addEventListener('keydown',e=>{if(e.key==='Enter')login()});if(pwd)load();setInterval(()=>{if(pwd)load()},5000);
 </script></body></html>
