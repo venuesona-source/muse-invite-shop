@@ -1180,11 +1180,61 @@ box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 -2px 4px rgba(20,10,70,.2
 .coming-soon p{margin:0;color:var(--muted);font-size:14px;line-height:1.7}
 .coming-soon .cs-biz{margin-top:16px;color:var(--violet);font-size:12.5px;font-weight:800;line-height:1.65;
 padding:9px 15px;border-radius:999px;background:var(--tag-bg);border:1px solid var(--glass-border)}
+
+/* ===== 人机验证：打开网页滑一次，之后不再验（玻璃风） ===== */
+.captcha-gate{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:20px 16px;
+background:rgba(23,16,70,.42);-webkit-backdrop-filter:blur(10px) saturate(1.4);backdrop-filter:blur(10px) saturate(1.4);
+transition:opacity .35s ease}
+.captcha-gate[hidden]{display:none}
+.captcha-gate.done{opacity:0;pointer-events:none}
+.captcha-card{width:100%;max-width:380px;text-align:center;padding:30px 24px 24px;border-radius:28px;
+background:var(--sheen),var(--glass-tint);border:1px solid var(--glass-border);
+-webkit-backdrop-filter:blur(26px) saturate(190%) brightness(1.06);backdrop-filter:blur(26px) saturate(190%) brightness(1.06);
+box-shadow:var(--glass-shadow);animation:asUp .38s cubic-bezier(.22,.9,.3,1) both}
+.captcha-ic{width:54px;height:54px;margin:0 auto 14px;border-radius:17px;display:grid;place-items:center;color:#fff;
+background:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,.06) 46%,rgba(255,255,255,0) 60%),var(--ink-glass);
+border:1px solid rgba(255,255,255,.55);box-shadow:0 14px 32px rgba(79,70,229,.46),var(--btn-rim)}
+.captcha-card h2{margin:0;font-size:20px;font-weight:900}
+.captcha-card h2 small{font-size:12.5px;font-weight:700;color:var(--muted);margin-left:6px;letter-spacing:.04em}
+.captcha-card p{margin:9px 0 0;color:var(--muted);font-size:13.5px;line-height:1.65}
+.captcha-card p span{font-size:12px;color:var(--dim)}
+.captcha-track{position:relative;height:54px;margin-top:22px;border-radius:999px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;
+background:var(--sheen),var(--glass-soft-tint);border:1px solid var(--glass-border);
+-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:var(--soft-shadow)}
+.captcha-fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:999px;
+background:linear-gradient(94deg,rgba(79,70,229,.55),rgba(124,58,237,.55) 58%,rgba(3,105,161,.55))}
+.captcha-label{position:absolute;inset:0;display:grid;place-items:center;font-size:13.5px;font-weight:800;color:var(--muted);pointer-events:none;padding-left:44px}
+.captcha-handle{position:absolute;left:3px;top:3px;width:48px;height:48px;border-radius:50%;border:1px solid rgba(255,255,255,.6);
+display:grid;place-items:center;color:#fff;font:inherit;font-size:17px;font-weight:900;letter-spacing:-2px;cursor:grab;padding:0 3px 2px 0;
+background:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,.06) 46%,rgba(255,255,255,0) 60%),var(--ink-glass);
+box-shadow:0 10px 24px rgba(79,70,229,.5),var(--btn-rim);touch-action:none}
+.captcha-handle:active{cursor:grabbing}
+.captcha-handle:focus-visible{outline:3px solid rgba(124,58,237,.55);outline-offset:2px}
+.captcha-track.snap .captcha-handle,.captcha-track.snap .captcha-fill{transition:all .32s cubic-bezier(.22,.9,.3,1)}
+.captcha-gate.ok .captcha-label{color:#fff}
+.captcha-note{font-size:12px!important;color:var(--dim)!important}
+@media (prefers-reduced-motion:reduce){.captcha-card{animation:none}.captcha-gate{transition:none}}
 </style>
 </head>
 <body>
 <canvas id="particles" aria-hidden="true"></canvas>
 <div class="glow a"></div><div class="glow b"></div>
+<!-- ===== 人机验证：打开网页时滑一次，本次会话之后不再验 ===== -->
+<div class="captcha-gate" id="captchaGate" hidden>
+<div class="captcha-card" role="dialog" aria-modal="true" aria-labelledby="captchaTitle">
+<div class="captcha-ic" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3z"/><path d="m9 12 2.2 2.2L15.5 10"/></svg></div>
+<h2 id="captchaTitle">人机验证<small>Verification</small></h2>
+<p>请按住滑块，拖到最右边<br><span>Slide the handle all the way to the right</span></p>
+<div class="captcha-track" id="captchaTrack">
+<div class="captcha-fill" id="captchaFill"></div>
+<span class="captcha-label" id="captchaLabel">拖动滑块验证 · Slide</span>
+<button class="captcha-handle" id="captchaHandle" type="button" aria-label="拖动滑块验证 Slide to verify">››</button>
+</div>
+<p class="captcha-note">只需验证一次 · Only once</p>
+</div>
+</div>
+<script>try{if(!window.sessionStorage.getItem("dzz-captcha-v1")){document.getElementById("captchaGate").hidden=false;document.body.style.overflow="hidden";}}catch(e){document.getElementById("captchaGate").hidden=false;}</script>
+
 
 <div class="wrap">
 
@@ -2352,9 +2402,9 @@ var plan = currentPlan();
 var payload = {orderId:state.order, inviteCode:isAcct ? "" : state.code, contact:state.contact,
 product:isAcct ? "muse成品账号" : "Muse 邀请服务",
 plan:isAcct ? "协商老号 · 300亿额度 · 包售后" : (state.plan === "full" ? "一次拉满" : state.plan === "three" ? "3次" : "自选 " + state.custom + " 次"),
-custom:Number(state.custom) || null, amount:plan.price, payMethod:state.pay === "wechat" ? "wechat" : "alipay"};
+custom:Number(state.custom) || null, amount:plan.price, payMethod:state.pay === "wechat" ? "wechat" : "alipay", captchaToken:window.__captchaToken || ""};
 return fetch("/api/orders", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload)})
-.then(function(r){ return r.json(); })
+.then(function(r){ if (r.status === 403) { try { window.sessionStorage.removeItem("dzz-captcha-v1"); } catch (e) {} } return r.json(); })
 .then(function(){})
 .catch(function(){});
 }
@@ -3196,7 +3246,7 @@ function payload(){
     else if(s.plan==="three"){ plan="3次"; amount=3; }
     else{ plan="自选 "+(Number(s.custom)||5)+" 次"; amount=Number(s.custom)||5; }
   }
-  return {orderId:s.order||"",inviteCode:isAcct?"":(s.code||""),contact:s.contact||"",product:product,plan:plan,custom:Number(s.custom)||null,amount:amount,payMethod:s.pay==="wechat"?"wechat":"alipay"};
+  return {orderId:s.order||"",inviteCode:isAcct?"":(s.code||""),contact:s.contact||"",product:product,plan:plan,custom:Number(s.custom)||null,amount:amount,payMethod:s.pay==="wechat"?"wechat":"alipay",captchaToken:window.__captchaToken||""};
 }
 function submit(attempt){
   var data=payload();
@@ -3209,6 +3259,68 @@ function submit(attempt){
     .catch(function(){ delete pending[id]; if(attempt<3) setTimeout(function(){ submit(attempt+1); },1000*attempt); });
 }
 /* 订单在进入收银台时已创建（待支付），此处不再提交，避免重复建单 */
+})();
+</script>
+
+
+<script>
+/* ===== 人机验证滑块：打开网页验证一次，本次会话之后不再验 ===== */
+(function(){
+"use strict";
+var KEY = "dzz-captcha-v1", gate = document.getElementById("captchaGate");
+if (!gate) return;
+var saved = null;
+try { saved = window.sessionStorage.getItem(KEY); } catch (e) {}
+if (saved) { window.__captchaToken = saved === "1" ? "" : saved; gate.hidden = true; return; }
+gate.hidden = false; document.body.style.overflow = "hidden";
+var track = document.getElementById("captchaTrack"), handle = document.getElementById("captchaHandle"),
+    fill = document.getElementById("captchaFill"), label = document.getElementById("captchaLabel");
+var token = "", done = false, dragging = false, startX = 0, curX = 0;
+fetch("/api/captcha").then(function(r){ return r.json(); })
+  .then(function(d){ if (d && d.token) token = d.token; }).catch(function(){});
+function maxX(){ return Math.max(0, track.clientWidth - handle.offsetWidth - 6); }
+function render(x){
+  curX = Math.max(0, Math.min(maxX(), x));
+  handle.style.transform = "translateX(" + curX + "px)";
+  fill.style.width = (curX + handle.offsetWidth + 3) + "px";
+}
+function pass(){
+  if (done) return; done = true; render(maxX());
+  gate.classList.add("ok"); handle.textContent = "✓";
+  label.textContent = "验证通过 · Verified";
+  window.__captchaToken = token;
+  try { window.sessionStorage.setItem(KEY, token || "1"); } catch (e) {}
+  setTimeout(function(){
+    gate.classList.add("done"); document.body.style.overflow = "";
+    setTimeout(function(){ gate.hidden = true; }, 380);
+  }, 320);
+}
+handle.addEventListener("pointerdown", function(e){
+  if (done) return; dragging = true; startX = e.clientX - curX;
+  track.classList.remove("snap");
+  try { handle.setPointerCapture(e.pointerId); } catch (err) {}
+  e.preventDefault();
+});
+handle.addEventListener("pointermove", function(e){
+  if (!dragging || done) return;
+  render(e.clientX - startX);
+  if (curX >= maxX() - 2) { dragging = false; pass(); }
+});
+function release(){
+  if (!dragging || done) return; dragging = false;
+  track.classList.add("snap"); render(0);
+}
+handle.addEventListener("pointerup", release);
+handle.addEventListener("pointercancel", release);
+handle.addEventListener("keydown", function(e){
+  if (done) return;
+  if (e.key === "End") { e.preventDefault(); pass(); }
+  else if (e.key === "ArrowRight") {
+    e.preventDefault(); track.classList.remove("snap"); render(curX + maxX() / 5);
+    if (curX >= maxX() - 2) pass();
+  } else if (e.key === "ArrowLeft") { e.preventDefault(); render(curX - maxX() / 5); }
+});
+window.addEventListener("resize", function(){ if (!done) render(curX); });
 })();
 </script>
 
