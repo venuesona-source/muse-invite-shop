@@ -3,7 +3,8 @@ const PORT=process.env.PORT||3000;
 const ADMIN_PASSWORD=process.env.ADMIN_PASSWORD||'change-me-please';
 // 监控端上报密钥：只从环境变量读，未设置则上报接口一律拒绝（防伪造到账）
 const PAY_NOTIFY_KEY=process.env.PAY_NOTIFY_KEY||'';
-// 待支付订单超时作废时长（默认10分钟，与前端收银台倒计时一致）
+// 人工确认模式（2026-12-21 boss 弃用免签自动检测）：待确认订单不自动过期作废，
+// 等 boss 在后台核对到账后点「确认到账」。ORDER_TTL_MS 仅保留给旧监控匹配窗口兼容。
 const ORDER_TTL_MS=Number(process.env.ORDER_TTL_MS)||10*60*1000;
 // Supabase（可选）：设置 SUPABASE_URL + SUPABASE_KEY 后订单/售后存云端，重启不丢；
 // 未设置则回退本地 JSON。表结构见文件末尾注释。
@@ -43,17 +44,8 @@ const afterToRow=a=>{const r={order_id:a.orderId,contact:a.contact,issue:a.issue
 const rowToAfter=r=>({id:r.id,orderId:r.order_id||'',contact:r.contact||'',issue:r.issue||'',reply:r.reply||'',time:r.time||r.created_at});
 
 // ---- 存储层：Supabase 优先，失败/未配置回退本地 JSON ----
-// 待支付超时自动作废：状态改 expired，实付金额分位随之释放
-async function expireStale(orders){
-  const now=Date.now();
-  for(const o of orders){
-    if((o.status||'pending')==='pending'&&now-new Date(o.time).getTime()>ORDER_TTL_MS){
-      o.status='expired';mirrorOrder(o);
-      if(USE_SUPABASE){try{await supa('orders','id=eq.'+encodeURIComponent(o.id),{method:'PATCH',body:{status:'expired'}})}catch(e){console.error(e.message)}}
-    }
-  }
-  return orders;
-}
+// 人工确认：pending 订单不自动过期作废（旧 expired 单也可由后台手动确认到账）
+async function expireStale(orders){return orders}
 async function listOrders(){
   if(USE_SUPABASE){try{return expireStale((await supa('orders','select=*&order=created_at.desc&limit=500')).map(r=>mergeMirror(rowToOrder(r))))}catch(e){console.error(e.message)}}
   return expireStale(readOrders());
@@ -74,6 +66,17 @@ async function insertOrder(order){
 async function updateOrderPaid(order){
   mirrorOrder(order);
   if(USE_SUPABASE){try{await supa('orders','id=eq.'+encodeURIComponent(order.id),{method:'PATCH',body:{status:'paid',paid_at:order.paidAt}})}catch(e){console.error(e.message)}}
+}
+// 后台删单：Supabase + 本地镜像一起删（只删一边会从另一边"复活"）
+async function deleteOrder(id){
+  let deleted=0;
+  if(USE_SUPABASE){
+    const rows=await supa('orders','id=eq.'+encodeURIComponent(id),{method:'DELETE'});
+    deleted=rows.length;
+  }
+  const list=readOrders(),keep=list.filter(o=>o.id!==id);
+  if(keep.length!==list.length){saveOrders(keep);deleted=Math.max(deleted,list.length-keep.length)}
+  return deleted;
 }
 async function lookupOrders(orderId,contact){
   if(USE_SUPABASE){try{
@@ -184,7 +187,7 @@ http.createServer((req,res)=>{
       const order={
         id:/^[A-Za-z0-9_-]{4,64}$/.test(clientId)?clientId:'LD'+new Date().toISOString().slice(2,10).replace(/-/g,'')+crypto.randomBytes(3).toString('hex').toUpperCase(),
         inviteCode,contact,product:priced.product,plan:priced.plan,amount:priced.amount,
-        status:'pending',paidAmount:await uniquePaidAmount(priced.amount,payMethod),paidAt:null,
+        status:'pending',paidAmount:priced.amount,paidAt:null,
         payMethod,time:new Date().toISOString()};
       await insertOrder(order);
       json(res,201,{ok:true,order});
@@ -194,6 +197,31 @@ http.createServer((req,res)=>{
   if(url.pathname==='/api/orders'&&req.method==='GET'){
     if(req.headers['x-admin-password']!==ADMIN_PASSWORD) return json(res,401,{error:'密码错误'});
     listOrders().then(orders=>json(res,200,{orders}));
+    return;
+  }
+  // 后台删单：DELETE /api/orders?id=订单号（需后台密码，测试单/误单清理用）
+  if(url.pathname==='/api/orders'&&req.method==='DELETE'){
+    if(req.headers['x-admin-password']!==ADMIN_PASSWORD) return json(res,401,{error:'密码错误'});
+    const id=String(url.searchParams.get('id')||'').trim().slice(0,64);
+    if(!id) return json(res,400,{error:'缺少订单号'});
+    deleteOrder(id).then(n=>json(res,200,{ok:true,deleted:n})).catch(e=>{console.error(e.message);json(res,500,{error:'删除失败'})});
+    return;
+  }
+  // 后台人工确认到账：boss 核对微信/支付宝到账后点「确认到账」，订单置 paid
+  if(url.pathname==='/api/orders/confirm'&&req.method==='POST'){
+    if(req.headers['x-admin-password']!==ADMIN_PASSWORD) return json(res,401,{error:'密码错误'});
+    let b='';req.on('data',c=>{b+=c;if(b.length>1e5)req.destroy()});
+    req.on('end',async()=>{try{
+      const d=JSON.parse(b||'{}');
+      const orderId=String(d.orderId||'').trim().slice(0,64);
+      if(!orderId) return json(res,400,{error:'缺少订单号'});
+      const order=await findOrder(orderId);
+      if(!order) return json(res,404,{error:'订单不存在'});
+      if(order.status==='paid') return json(res,200,{ok:true,order,duplicated:true});
+      order.status='paid';order.paidAmount=order.amount;order.paidAt=new Date().toISOString();
+      await updateOrderPaid(order);
+      json(res,200,{ok:true,order});
+    }catch(e){json(res,400,{error:'数据格式错误'})}});
     return;
   }
   // 客户查单：订单号或联系方式二选一
@@ -209,7 +237,7 @@ http.createServer((req,res)=>{
     const orderId=String(url.searchParams.get('orderId')||'').trim().slice(0,64);
     if(!orderId) return json(res,400,{error:'缺少订单号'});
     findOrder(orderId).then(o=>{if(!o)return json(res,404,{error:'订单不存在'});
-      json(res,200,{ok:true,orderId:o.id,status:o.status||'pending',paid:o.status==='paid',expired:o.status==='expired',amount:o.amount,paidAmount:o.paidAmount,paidAt:o.paidAt||null,expiresAt:new Date(new Date(o.time).getTime()+ORDER_TTL_MS).toISOString()})});
+      json(res,200,{ok:true,orderId:o.id,status:o.status||'pending',paid:o.status==='paid',expired:o.status==='expired',amount:o.amount,paidAmount:o.paidAmount,paidAt:o.paidAt||null,expiresAt:null})});
     return;
   }
   // 监控端上报到账：强密钥校验（header x-pay-key 或 body key）
