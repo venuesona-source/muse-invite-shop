@@ -27,7 +27,10 @@ input{padding:13px 15px;border:1px solid var(--line);border-radius:15px;backgrou
 input:focus{border-color:#7c3aed;box-shadow:0 0 0 4px rgba(124,58,237,.18)}
 .btn{padding:12px 22px;border:1px solid rgba(255,255,255,.4);border-radius:15px;background:linear-gradient(120deg,rgba(124,58,237,.88),rgba(79,70,229,.88) 45%,rgba(14,165,233,.88));color:#fff;font-weight:800;cursor:pointer;box-shadow:0 10px 24px rgba(79,70,229,.35),inset 0 1px 0 rgba(255,255,255,.45);transition:transform .15s}
 .btn:active{transform:scale(.96)}button,input{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:13px}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:800;border:1px solid var(--line);background:var(--chip)}
+.pill.wait{background:rgba(225,29,72,.14);color:#e11d48}.pill.done{background:rgba(5,150,105,.14);color:#059669}.pill.exp{opacity:.55}
+.deliver-btn{margin-left:8px;padding:6px 12px;border-radius:10px;border:0;background:var(--grad);color:#fff;font-weight:800;cursor:pointer;font-size:12px}
 .stat{border-radius:24px;padding:20px;text-align:center;color:var(--muted);font-size:14px}
 .stat b{font-size:32px;display:block;margin-top:4px;color:var(--text);background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 table{width:100%;border-collapse:collapse;min-width:860px;margin-top:8px}
@@ -84,16 +87,16 @@ td.amt{font-weight:800}
 <input id="pwd" type="password" placeholder="后台密码"> <button class="btn" type="button" id="loginBtn">登录</button>
 <p id="err"></p></div>
 <div id="panel" class="hidden">
-<div class="stats"><div class="stat glass">总单数<b id="total">0</b></div><div class="stat glass">总金额<b id="sum">¥0</b></div></div>
+<div class="stats"><div class="stat glass">总单数<b id="total">0</b></div><div class="stat glass">成品号待发货<b id="waitShip">0</b></div><div class="stat glass">总金额<b id="sum">¥0</b></div></div>
 <div class="tabs glass" id="tabs"><div class="thumb"></div><button type="button" class="tab on" data-view="orders">订单信息</button><button type="button" class="tab" data-view="as">售后聊天</button></div>
 <div class="view on" id="view-orders"><div class="card glass"><div class="sec-head"><h2>订单列表</h2><span class="badge">每10秒自动刷新</span><span style="flex:1"></span><button class="btn" type="button" id="refreshBtn">刷新</button></div>
-<table><thead><tr><th>邀请码</th><th>联系方式</th><th>订单编号</th><th>付款品类</th><th>金额</th><th>支付方式</th><th>时间</th></tr></thead><tbody id="rows"></tbody></table>
+<table><thead><tr><th>状态</th><th>邀请码</th><th>联系方式</th><th>订单编号</th><th>付款品类</th><th>金额</th><th>支付方式</th><th>时间</th></tr></thead><tbody id="rows"></tbody></table>
 <p id="empty" class="empty">暂无订单</p></div></div>
 <div class="view" id="view-as"><div class="card glass"><div class="sec-head"><h2>售后聊天</h2><span class="badge">共 <b id="asTotal">0</b> 个会话 · 每5秒自动刷新</span></div>
 <div class="chat"><div class="conv-list" id="convList"></div>
 <div class="chat-main"><div class="chat-head" id="chatHead">选择左侧会话<span>客户消息会实时出现在这里</span></div>
 <div class="msgs" id="msgs"><p class="empty">暂无售后消息</p></div>
-<div class="chat-send"><input id="chatInput" placeholder="点这里输入回复" autocomplete="off" enterkeyhint="send"><button class="btn" type="button" id="chatSendBtn">发送</button></div>
+<div class="chat-send"><input id="chatInput" placeholder="回复客户（发货填：账号邮箱 + 安全码）" autocomplete="off" enterkeyhint="send"><button class="btn" type="button" id="chatSendBtn">发送</button></div>
 </div></div></div></div></div>
 </div>
 <script>
@@ -102,19 +105,24 @@ async function load(){
   const r=await fetch('/api/orders',{headers:{'x-admin-password':pwd}});
   if(!r.ok){err.textContent='密码错误';try{sessionStorage.removeItem('adminPwd')}catch(e){};return false}
   const d=await r.json(),o=d.orders;
+  let asList=[];try{const ar0=await fetch('/api/after-sales',{headers:{'x-admin-password':pwd}});if(ar0.ok)asList=(await ar0.json()).afterSales||[]}catch(e){}
+  const repliedOrders=new Set(asList.filter(x=>x.reply&&x.orderId).map(x=>x.orderId));
+  const isAcct=x=>String(x.product||'').includes('成品账号');
+  const waitList=o.filter(x=>isAcct(x)&&x.status==='paid'&&!repliedOrders.has(x.id));
+  document.getElementById('waitShip').textContent=waitList.length;
   loginEl=document.getElementById('login');loginEl.classList.add('hidden');panel.classList.remove('hidden');document.body.classList.remove('login-mode');
   total.textContent=o.length;sum.textContent='¥'+o.reduce((a,x)=>a+x.amount,0).toFixed(2);
   empty.style.display=o.length?'none':'block';
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  rows.innerHTML=o.map(x=>`<tr><td>${esc(x.inviteCode)||'—'}</td><td>${esc(x.contact)||'—'}</td><td>${esc(x.id)}</td><td>${esc(x.product?x.product+' · ':'')}${esc(x.plan)}</td><td class="amt">¥${Number(x.amount).toFixed(2)}</td><td>${esc(x.payMethod)}</td><td>${new Date(x.time).toLocaleString('zh-CN')}</td></tr>`).join('');
-  const ar=await fetch('/api/after-sales',{headers:{'x-admin-password':pwd}});
-  if(ar.ok)renderChat((await ar.json()).afterSales||[]);
+  const st=x=>x.status==='expired'?'<span class="pill exp">已作废</span>':x.status!=='paid'?'<span class="pill">待支付</span>':isAcct(x)?(repliedOrders.has(x.id)?'<span class="pill done">已发货</span>':`<span class="pill wait">待发货</span><button type="button" class="deliver-btn" data-deliver="${esc(x.id)}">去聊天发货</button>`):'<span class="pill done">已支付</span>';
+  rows.innerHTML=o.map(x=>`<tr><td>${st(x)}</td><td>${esc(x.inviteCode)||'—'}</td><td>${esc(x.contact)||'—'}</td><td>${esc(x.id)}</td><td>${esc(x.product?x.product+' · ':'')}${esc(x.plan)}</td><td class="amt">¥${Number(x.amount).toFixed(2)}</td><td>${esc(x.payMethod)}</td><td>${new Date(x.time).toLocaleString('zh-CN')}</td></tr>`).join('');
+  renderChat(asList,o);
   return true;
 }
 let convs=[],selKey='',chatDraft='',lastChatHash='';const drafts={};
 const esc2=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function renderChat(list){
-  const hash=JSON.stringify(list)+'|'+selKey;
+function renderChat(list,orders){
+  const hash=JSON.stringify(list)+'|'+selKey+'|'+(orders||[]).filter(x=>x.status==='paid').map(x=>x.id).join(',');
   if(hash===lastChatHash)return;lastChatHash=hash;
   const groups=[];
   list.slice().sort((a,b)=>new Date(a.time)-new Date(b.time)).forEach(x=>{
@@ -123,6 +131,12 @@ function renderChat(list){
     if(x.orderId){c.orderIds.add(x.orderId);c.orderId=c.orderId||x.orderId}
     if(x.contact){c.contacts.add(x.contact);c.contact=c.contact||x.contact}
     c.key=c.orderId?'o:'+c.orderId:'c:'+c.contact;c.items.push(x);
+  });
+  (orders||[]).filter(x=>String(x.product||'').includes('成品账号')&&x.status==='paid').forEach(x=>{
+    if(!groups.find(g=>g.orderIds.has(x.id))){
+      const replied=list.some(a=>a.orderId===x.id&&a.reply);
+      if(!replied)groups.push({key:'o:'+x.id,orderId:x.id,contact:x.contact||'',orderIds:new Set([x.id]),contacts:new Set(x.contact?[x.contact]:[]),items:[{id:'',orderId:x.id,contact:x.contact||'',issue:'【待发货】成品账号已付款，等待发送账号+安全码',reply:'',time:x.paidAt||x.time,placeholder:true}]});
+    }
   });
   convs=groups.sort((a,b)=>new Date(b.items[b.items.length-1].time)-new Date(a.items[a.items.length-1].time));
   asTotal.textContent=convs.length;
@@ -155,10 +169,10 @@ async function sendChat(){
   const c=convs.find(x=>x.key===selKey),inp=document.getElementById('chatInput'),reply=inp.value.trim();
   if(!c){chatHead.innerHTML='先点上面的会话<span>选中后即可回复</span>';return}
   if(!reply){inp.focus();return}
-  const target=[...c.items].reverse().find(x=>x.issue&&!x.reply)||c.items[c.items.length-1];
+  const target=[...c.items].reverse().find(x=>x.issue&&!x.reply&&!x.placeholder)||c.items.filter(x=>!x.placeholder).slice(-1)[0];
   const btn=document.getElementById('chatSendBtn');btn.disabled=true;btn.textContent='发送中';
   try{
-    const r=await fetch('/api/after-sales/reply',{method:'POST',headers:{'Content-Type':'application/json','x-admin-password':pwd},body:JSON.stringify({id:target.id,reply})});
+    const r=await fetch('/api/after-sales/reply',{method:'POST',headers:{'Content-Type':'application/json','x-admin-password':pwd},body:JSON.stringify(target?{id:target.id,reply}:{orderId:c.orderId,contact:c.contact,reply})});
     if(!r.ok)throw new Error((await r.json()).error||'发送失败');
     inp.value='';chatDraft='';await load();
     const b=document.getElementById('msgs');b.scrollTop=b.scrollHeight;inp.focus();
@@ -182,6 +196,12 @@ document.getElementById('tabs').addEventListener('click',e=>{
   document.getElementById('view-as').classList.toggle('on',t.dataset.view==='as');
 });
 document.getElementById('convList').addEventListener('click',e=>{const b=e.target.closest('.conv');if(b)pickConv(b.dataset.key)});
+document.getElementById('rows').addEventListener('click',e=>{const b=e.target.closest('[data-deliver]');if(!b)return;
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.view==='as'));
+  document.getElementById('tabs').classList.add('as');
+  document.getElementById('view-orders').classList.remove('on');
+  document.getElementById('view-as').classList.add('on');
+  selKey='o:'+b.dataset.deliver;lastChatHash='';load().then(()=>{const inp=document.getElementById('chatInput');inp.focus()})});
 document.getElementById('chatSendBtn').addEventListener('click',sendChat);
 document.getElementById('loginBtn').addEventListener('click',login);
 document.getElementById('refreshBtn').addEventListener('click',()=>load());
