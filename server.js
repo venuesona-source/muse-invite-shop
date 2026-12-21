@@ -1,6 +1,10 @@
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
 const PORT=process.env.PORT||3000;
 const ADMIN_PASSWORD=process.env.ADMIN_PASSWORD||'change-me-please';
+// 监控端上报密钥：只从环境变量读，未设置则上报接口一律拒绝（防伪造到账）
+const PAY_NOTIFY_KEY=process.env.PAY_NOTIFY_KEY||'';
+// 待支付订单超时作废时长（默认10分钟，与前端收银台倒计时一致）
+const ORDER_TTL_MS=Number(process.env.ORDER_TTL_MS)||10*60*1000;
 // Supabase（可选）：设置 SUPABASE_URL + SUPABASE_KEY 后订单/售后存云端，重启不丢；
 // 未设置则回退本地 JSON。表结构见文件末尾注释。
 const SUPABASE_URL=(process.env.SUPABASE_URL||'').replace(/\/+$/,'');
@@ -28,31 +32,55 @@ async function supa(table,query,opts={}){
   if(!r.ok) throw new Error('Supabase '+r.status+': '+text.slice(0,200));
   return text?JSON.parse(text):[];
 }
-const orderToRow=o=>({id:o.id,invite_code:o.inviteCode,contact:o.contact,product:o.product,plan:o.plan,amount:o.amount,pay_method:o.payMethod});
-const rowToOrder=r=>({id:r.id,inviteCode:r.invite_code||'',contact:r.contact||'',product:r.product||'',plan:r.plan||'',amount:Number(r.amount)||0,payMethod:r.pay_method||'',time:r.time||r.created_at});
+const orderToRow=o=>({id:o.id,invite_code:o.inviteCode,contact:o.contact,product:o.product,plan:o.plan,amount:o.amount,pay_method:o.payMethod,status:o.status||'pending',paid_amount:o.paidAmount,paid_at:o.paidAt||null});
+const orderToBaseRow=o=>({id:o.id,invite_code:o.inviteCode,contact:o.contact,product:o.product,plan:o.plan,amount:o.amount,pay_method:o.payMethod});
+const rowToOrder=r=>({id:r.id,inviteCode:r.invite_code||'',contact:r.contact||'',product:r.product||'',plan:r.plan||'',amount:Number(r.amount)||0,payMethod:r.pay_method||'',status:r.status||'pending',paidAmount:r.paid_amount!=null?Number(r.paid_amount):null,paidAt:r.paid_at||null,time:r.time||r.created_at});
+// 本地镜像：Supabase 缺 status/paid_amount/paid_at 列时，支付字段存本地 JSON 兜底
+function mirrorOrder(order){const list=readOrders();const i=list.findIndex(o=>o.id===order.id);if(i>=0)list[i]={...list[i],...order};else list.unshift(order);saveOrders(list)}
+function mergeMirror(order){if(!order)return order;const m=readOrders().find(o=>o.id===order.id);if(m&&(order.paidAmount==null||m.status==='paid'))return{...order,status:m.status||order.status,paidAmount:m.paidAmount!=null?m.paidAmount:order.paidAmount,paidAt:m.paidAt||order.paidAt};return order}
 // after_sales.id 是 bigint 自增、时间列 created_at 由数据库生成，都不要传
 const afterToRow=a=>{const r={order_id:a.orderId,contact:a.contact,issue:a.issue};if(a.reply)r.reply=a.reply;return r};
 const rowToAfter=r=>({id:r.id,orderId:r.order_id||'',contact:r.contact||'',issue:r.issue||'',reply:r.reply||'',time:r.time||r.created_at});
 
 // ---- 存储层：Supabase 优先，失败/未配置回退本地 JSON ----
+// 待支付超时自动作废：状态改 expired，实付金额分位随之释放
+async function expireStale(orders){
+  const now=Date.now();
+  for(const o of orders){
+    if((o.status||'pending')==='pending'&&now-new Date(o.time).getTime()>ORDER_TTL_MS){
+      o.status='expired';mirrorOrder(o);
+      if(USE_SUPABASE){try{await supa('orders','id=eq.'+encodeURIComponent(o.id),{method:'PATCH',body:{status:'expired'}})}catch(e){console.error(e.message)}}
+    }
+  }
+  return orders;
+}
 async function listOrders(){
-  if(USE_SUPABASE){try{return (await supa('orders','select=*&order=created_at.desc&limit=500')).map(rowToOrder)}catch(e){console.error(e.message)}}
-  return readOrders();
+  if(USE_SUPABASE){try{return expireStale((await supa('orders','select=*&order=created_at.desc&limit=500')).map(r=>mergeMirror(rowToOrder(r))))}catch(e){console.error(e.message)}}
+  return expireStale(readOrders());
 }
 async function findOrder(id){
-  if(USE_SUPABASE){try{const rows=await supa('orders','select=*&id=eq.'+encodeURIComponent(id)+'&limit=1');if(rows.length)return rowToOrder(rows[0])}catch(e){console.error(e.message)}}
-  return readOrders().find(o=>o.id===id)||null;
+  if(USE_SUPABASE){try{const rows=await supa('orders','select=*&id=eq.'+encodeURIComponent(id)+'&limit=1');if(rows.length)return (await expireStale([mergeMirror(rowToOrder(rows[0]))]))[0]}catch(e){console.error(e.message)}}
+  const local=readOrders().find(o=>o.id===id)||null;
+  return local?(await expireStale([local]))[0]:null;
 }
 async function insertOrder(order){
-  if(USE_SUPABASE){try{await supa('orders','',{method:'POST',body:orderToRow(order)});return}catch(e){console.error(e.message)}}
-  const orders=readOrders();orders.unshift(order);saveOrders(orders);
+  mirrorOrder(order);
+  if(USE_SUPABASE){
+    try{await supa('orders','',{method:'POST',body:orderToRow(order)});return}catch(e){console.error(e.message)}
+    // 缺支付列时退回基础列写入，支付字段靠本地镜像
+    try{await supa('orders','',{method:'POST',body:orderToBaseRow(order)});return}catch(e){console.error(e.message)}
+  }
+}
+async function updateOrderPaid(order){
+  mirrorOrder(order);
+  if(USE_SUPABASE){try{await supa('orders','id=eq.'+encodeURIComponent(order.id),{method:'PATCH',body:{status:'paid',paid_at:order.paidAt}})}catch(e){console.error(e.message)}}
 }
 async function lookupOrders(orderId,contact){
   if(USE_SUPABASE){try{
     const q=orderId?'id=eq.'+encodeURIComponent(orderId):'contact=eq.'+encodeURIComponent(contact);
-    return (await supa('orders','select=*&'+q+'&order=created_at.desc&limit=20')).map(rowToOrder);
+    return expireStale((await supa('orders','select=*&'+q+'&order=created_at.desc&limit=20')).map(r=>mergeMirror(rowToOrder(r))));
   }catch(e){console.error(e.message)}}
-  return readOrders().filter(o=>orderId?o.id===orderId:o.contact===contact).slice(0,20);
+  return expireStale(readOrders().filter(o=>orderId?o.id===orderId:o.contact===contact).slice(0,20));
 }
 async function listAfterSales(){
   if(USE_SUPABASE){try{return (await supa('after_sales','select=*&order=created_at.asc&limit=500')).map(rowToAfter)}catch(e){console.error(e.message)}}
@@ -103,6 +131,31 @@ async function lookupAfterSales(orderId,contact){
   return readAfterSales().filter(x=>orderId?x.orderId===orderId:x.contact===contact).sort((a,b)=>new Date(a.time)-new Date(b.time)).slice(-200);
 }
 
+// ---- 支付确认（免签监听）----
+const cents=n=>Math.round(Number(n)*100);
+function safeEqual(a,b){const x=Buffer.from(String(a||'')),y=Buffer.from(String(b||''));return x.length===y.length&&x.length>0&&crypto.timingSafeEqual(x,y)}
+// 唯一实付金额：原价 + 0.01~0.09 随机分，同渠道待支付订单不撞；9 个分位占满才扩到 0.10+
+async function uniquePaidAmount(amount,payMethod){
+  const orders=await listOrders();
+  const used=new Set(orders.filter(o=>o.status==='pending'&&o.payMethod===payMethod&&o.paidAmount!=null).map(o=>cents(o.paidAmount)));
+  const start=1+Math.floor(Math.random()*9);
+  for(let i=0;i<99;i++){const c=((start+i-1)%99)+1;const v=cents(amount)+c;if(!used.has(v))return v/100}
+  return (cents(amount)+100)/100;
+}
+// 按渠道+实付金额+时间窗口匹配待支付订单
+async function matchPayment(channel,amount,when){
+  const payMethod=channel==='wechat'?'微信':channel==='alipay'?'支付宝':null;
+  if(!payMethod||!Number.isFinite(Number(amount)))return null;
+  const t=when?new Date(when).getTime():Date.now();
+  const orders=await listOrders();
+  const cand=orders.filter(o=>o.payMethod===payMethod&&o.paidAmount!=null&&cents(o.paidAmount)===cents(amount))
+    .filter(o=>{const ot=new Date(o.time).getTime();return t>=ot-2*60000&&t<=ot+ORDER_TTL_MS})
+    .sort((a,b)=>new Date(a.time)-new Date(b.time));
+  const pending=cand.find(o=>o.status==='pending'||o.status==='expired');
+  if(pending){pending.status='paid';pending.paidAt=new Date(t).toISOString();await updateOrderPaid(pending);return{order:pending,duplicated:false}}
+  if(cand.length)return{order:cand[0],duplicated:true};
+  return null;
+}
 // 服务端定价，前端改不了金额
 function priceOf(d){
   if(String(d.product||'').includes('成品账号')||String(d.plan||'').includes('成品账号')) return {product:'muse成品账号',plan:'协商老号 · 300亿额度 · 包售后',amount:40};
@@ -127,10 +180,12 @@ http.createServer((req,res)=>{
       const clientId=String(d.orderId||'').trim().slice(0,64);
       const existing=clientId&&await findOrder(clientId);
       if(existing) return json(res,200,{ok:true,order:existing,duplicated:true});
+      const payMethod=d.payMethod==='alipay'?'支付宝':'微信';
       const order={
         id:/^[A-Za-z0-9_-]{4,64}$/.test(clientId)?clientId:'LD'+new Date().toISOString().slice(2,10).replace(/-/g,'')+crypto.randomBytes(3).toString('hex').toUpperCase(),
         inviteCode,contact,product:priced.product,plan:priced.plan,amount:priced.amount,
-        payMethod:d.payMethod==='alipay'?'支付宝':'微信',time:new Date().toISOString()};
+        status:'pending',paidAmount:await uniquePaidAmount(priced.amount,payMethod),paidAt:null,
+        payMethod,time:new Date().toISOString()};
       await insertOrder(order);
       json(res,201,{ok:true,order});
     }catch(e){json(res,400,{error:'数据格式错误'})}});
@@ -147,6 +202,40 @@ http.createServer((req,res)=>{
     const contact=String(url.searchParams.get('contact')||'').trim().slice(0,128);
     if(!orderId&&!contact) return json(res,400,{error:'请填写订单号或联系方式'});
     lookupOrders(orderId,contact).then(orders=>json(res,200,{ok:true,orders}));
+    return;
+  }
+  // 前端轮询支付状态
+  if(url.pathname==='/api/orders/status'&&req.method==='GET'){
+    const orderId=String(url.searchParams.get('orderId')||'').trim().slice(0,64);
+    if(!orderId) return json(res,400,{error:'缺少订单号'});
+    findOrder(orderId).then(o=>{if(!o)return json(res,404,{error:'订单不存在'});
+      json(res,200,{ok:true,orderId:o.id,status:o.status||'pending',paid:o.status==='paid',expired:o.status==='expired',amount:o.amount,paidAmount:o.paidAmount,paidAt:o.paidAt||null,expiresAt:new Date(new Date(o.time).getTime()+ORDER_TTL_MS).toISOString()})});
+    return;
+  }
+  // 监控端上报到账：强密钥校验（header x-pay-key 或 body key）
+  if(url.pathname==='/api/pay-notify'&&req.method==='POST'){
+    let b='';req.on('data',c=>{b+=c;if(b.length>1e5)req.destroy()});
+    req.on('end',async()=>{try{
+      const d=JSON.parse(b||'{}');
+      if(!PAY_NOTIFY_KEY||!safeEqual(req.headers['x-pay-key']||d.key,PAY_NOTIFY_KEY)) return json(res,401,{error:'密钥错误'});
+      const r=await matchPayment(String(d.channel||''),d.amount,d.time);
+      if(!r) return json(res,404,{ok:false,error:'未匹配到待支付订单'});
+      json(res,200,{ok:true,orderId:r.order.id,status:'paid',duplicated:r.duplicated});
+    }catch(e){json(res,400,{error:'数据格式错误'})}});
+    return;
+  }
+  // V免签监控端兼容：GET /appHeart 心跳、GET /appPush?type=1微信/2支付宝&price=金额&t=毫秒&sign=md5(type+price+t+key)
+  if((url.pathname==='/appHeart'||url.pathname==='/appPush')&&req.method==='GET'){
+    const t=url.searchParams.get('t')||'',sign=url.searchParams.get('sign')||'';
+    const md5=x=>crypto.createHash('md5').update(x).digest('hex');
+    if(url.pathname==='/appHeart'){
+      if(!PAY_NOTIFY_KEY||!safeEqual(sign,md5(t+PAY_NOTIFY_KEY))) return send(res,401,'text/plain','error');
+      return send(res,200,'text/plain','success');
+    }
+    const type=url.searchParams.get('type')||'',price=url.searchParams.get('price')||'';
+    if(!PAY_NOTIFY_KEY||!safeEqual(sign,md5(type+price+t+PAY_NOTIFY_KEY))) return send(res,401,'text/plain','error');
+    matchPayment(type==='1'?'wechat':type==='2'?'alipay':'',Number(price),Number(t)||null)
+      .then(r=>send(res,r?200:404,'text/plain',r?'success':'no order'));
     return;
   }
   if(url.pathname==='/api/after-sales'&&req.method==='POST'){
@@ -173,9 +262,12 @@ http.createServer((req,res)=>{
       const d=JSON.parse(b);
       const id=String(d.id??'').trim().slice(0,64);
       const reply=String(d.reply||'').trim().slice(0,1000);
-      if(!id) return json(res,400,{error:'缺少售后编号'});
       if(!reply) return json(res,400,{error:'请填写回复内容'});
-      const item=await replyAfterSales(id,reply);
+      let item=null;
+      if(id) item=await replyAfterSales(id,reply);
+      else if(d.orderId||d.contact){
+        item=await insertAfterSales({id:'AS'+Date.now().toString(36).toUpperCase(),orderId:String(d.orderId||'').trim().slice(0,64),contact:String(d.contact||'').trim().slice(0,128),issue:'',reply,time:new Date().toISOString()});
+      }else return json(res,400,{error:'缺少售后编号'});
       if(!item) return json(res,404,{error:'售后记录不存在'});
       json(res,200,{ok:true,item});
     }catch(e){json(res,400,{error:'数据格式错误'})}});
@@ -231,7 +323,12 @@ create table orders(id text primary key, invite_code text, contact text, product
 create table after_sales(id bigint generated always as identity primary key, order_id text, contact text, issue text, reply text, created_at timestamptz default now());
 -- 已有 after_sales 表时，只需执行这一句加回复列：
 alter table after_sales add column if not exists reply text;
+-- 支付确认列（已有 orders 表执行这三句）：
+alter table orders add column if not exists status text default 'pending';
+alter table orders add column if not exists paid_amount numeric;
+alter table orders add column if not exists paid_at timestamptz;
 alter table orders disable row level security;
 alter table after_sales disable row level security;
+Render 环境变量还要加 PAY_NOTIFY_KEY（监控端通讯密钥，自己生成一串强随机字符，监控端填同一个）。
 然后在 Render 环境变量加 SUPABASE_URL（https://xxx.supabase.co）和 SUPABASE_KEY（service_role key）。
 */
