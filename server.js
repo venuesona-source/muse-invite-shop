@@ -105,7 +105,7 @@ async function lookupAfterSales(orderId,contact){
 
 // 服务端定价，前端改不了金额
 function priceOf(d){
-  if(d.product==='muse成品账号'||d.plan==='muse成品账号') return {product:'muse成品账号',plan:'成品账号 · 自动发货',amount:9};
+  if(String(d.product||'').includes('成品账号')||String(d.plan||'').includes('成品账号')) return {product:'muse成品账号',plan:'协商老号 · 300亿额度 · 包售后',amount:40};
   if(d.plan==='一次拉满') return {product:'Muse 邀请服务',plan:'一次拉满',amount:15};
   if(d.plan==='3次') return {product:'Muse 邀请服务',plan:'3次',amount:3};
   const n=Math.round(Number(d.custom));
