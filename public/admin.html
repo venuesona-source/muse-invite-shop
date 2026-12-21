@@ -30,7 +30,9 @@ input:focus{border-color:#7c3aed;box-shadow:0 0 0 4px rgba(124,58,237,.18)}
 .stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:13px}
 .pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:800;border:1px solid var(--line);background:var(--chip)}
 .pill.wait{background:rgba(225,29,72,.14);color:#e11d48}.pill.done{background:rgba(5,150,105,.14);color:#059669}.pill.exp{opacity:.55}
+.confirm-btn{margin-left:8px;padding:6px 12px;border-radius:10px;border:0;background:linear-gradient(120deg,#059669,#0ea5e9);color:#fff;font-weight:800;cursor:pointer;font-size:12px}.confirm-btn:disabled{opacity:.55}
 .deliver-btn{margin-left:8px;padding:6px 12px;border-radius:10px;border:0;background:var(--grad);color:#fff;font-weight:800;cursor:pointer;font-size:12px}
+.del-order-btn{padding:6px 12px;border-radius:10px;border:1px solid rgba(225,29,72,.35);background:rgba(225,29,72,.12);color:#e11d48;font-weight:800;cursor:pointer;font-size:12px;white-space:nowrap}.del-order-btn:disabled{opacity:.55}
 .stat{border-radius:24px;padding:20px;text-align:center;color:var(--muted);font-size:14px}
 .stat b{font-size:32px;display:block;margin-top:4px;color:var(--text);background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 table{width:100%;border-collapse:collapse;min-width:860px;margin-top:8px}
@@ -89,8 +91,8 @@ td.amt{font-weight:800}
 <div id="panel" class="hidden">
 <div class="stats"><div class="stat glass">总单数<b id="total">0</b></div><div class="stat glass">成品号待发货<b id="waitShip">0</b></div><div class="stat glass">总金额<b id="sum">¥0</b></div></div>
 <div class="tabs glass" id="tabs"><div class="thumb"></div><button type="button" class="tab on" data-view="orders">订单信息</button><button type="button" class="tab" data-view="as">售后聊天</button></div>
-<div class="view on" id="view-orders"><div class="card glass"><div class="sec-head"><h2>订单列表</h2><span class="badge">每10秒自动刷新</span><span style="flex:1"></span><button class="btn" type="button" id="refreshBtn">刷新</button></div>
-<table><thead><tr><th>状态</th><th>邀请码</th><th>联系方式</th><th>订单编号</th><th>付款品类</th><th>金额</th><th>支付方式</th><th>时间</th></tr></thead><tbody id="rows"></tbody></table>
+<div class="view on" id="view-orders"><div class="card glass"><div class="sec-head"><h2>订单列表</h2><span class="badge">每10秒自动刷新</span><span class="badge">待确认 <b id="waitConfirm">0</b> 单</span><span style="flex:1"></span><button class="btn" type="button" id="refreshBtn">刷新</button></div>
+<table><thead><tr><th>状态</th><th>邀请码</th><th>联系方式</th><th>订单编号</th><th>付款品类</th><th>金额</th><th>支付方式</th><th>时间</th><th>操作</th></tr></thead><tbody id="rows"></tbody></table>
 <p id="empty" class="empty">暂无订单</p></div></div>
 <div class="view" id="view-as"><div class="card glass"><div class="sec-head"><h2>售后聊天</h2><span class="badge">共 <b id="asTotal">0</b> 个会话 · 每5秒自动刷新</span></div>
 <div class="chat"><div class="conv-list" id="convList"></div>
@@ -110,12 +112,13 @@ async function load(){
   const isAcct=x=>String(x.product||'').includes('成品账号');
   const waitList=o.filter(x=>isAcct(x)&&x.status==='paid'&&!repliedOrders.has(x.id));
   document.getElementById('waitShip').textContent=waitList.length;
+  document.getElementById('waitConfirm').textContent=o.filter(x=>x.status!=='paid').length;
   loginEl=document.getElementById('login');loginEl.classList.add('hidden');panel.classList.remove('hidden');document.body.classList.remove('login-mode');
   total.textContent=o.length;sum.textContent='¥'+o.reduce((a,x)=>a+x.amount,0).toFixed(2);
   empty.style.display=o.length?'none':'block';
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const st=x=>x.status==='expired'?'<span class="pill exp">已作废</span>':x.status!=='paid'?'<span class="pill">待支付</span>':isAcct(x)?(repliedOrders.has(x.id)?'<span class="pill done">已发货</span>':`<span class="pill wait">待发货</span><button type="button" class="deliver-btn" data-deliver="${esc(x.id)}">去聊天发货</button>`):'<span class="pill done">已支付</span>';
-  rows.innerHTML=o.map(x=>`<tr><td>${st(x)}</td><td>${esc(x.inviteCode)||'—'}</td><td>${esc(x.contact)||'—'}</td><td>${esc(x.id)}</td><td>${esc(x.product?x.product+' · ':'')}${esc(x.plan)}</td><td class="amt">¥${Number(x.amount).toFixed(2)}</td><td>${esc(x.payMethod)}</td><td>${new Date(x.time).toLocaleString('zh-CN')}</td></tr>`).join('');
+  const st=x=>x.status!=='paid'?`<span class="pill wait">待确认</span><button type="button" class="confirm-btn" data-confirm="${esc(x.id)}">确认到账</button>`:isAcct(x)?(repliedOrders.has(x.id)?'<span class="pill done">已发货</span>':`<span class="pill wait">待发货</span><button type="button" class="deliver-btn" data-deliver="${esc(x.id)}">去聊天发货</button>`):'<span class="pill done">已支付</span>';
+  rows.innerHTML=o.map(x=>`<tr><td>${st(x)}</td><td>${esc(x.inviteCode)||'—'}</td><td>${esc(x.contact)||'—'}</td><td>${esc(x.id)}</td><td>${esc(x.product?x.product+' · ':'')}${esc(x.plan)}</td><td class="amt">¥${Number(x.amount).toFixed(2)}</td><td>${esc(x.payMethod)}</td><td>${new Date(x.time).toLocaleString('zh-CN')}</td><td><button type="button" class="del-order-btn" data-del-order="${esc(x.id)}">删除</button></td></tr>`).join('');
   renderChat(asList,o);
   return true;
 }
@@ -196,7 +199,17 @@ document.getElementById('tabs').addEventListener('click',e=>{
   document.getElementById('view-as').classList.toggle('on',t.dataset.view==='as');
 });
 document.getElementById('convList').addEventListener('click',e=>{const b=e.target.closest('.conv');if(b)pickConv(b.dataset.key)});
-document.getElementById('rows').addEventListener('click',e=>{const b=e.target.closest('[data-deliver]');if(!b)return;
+document.getElementById('rows').addEventListener('click',async e=>{const db=e.target.closest('[data-del-order]');
+  if(db){if(!confirm('删除订单 '+db.dataset.delOrder+'？删除后不可恢复。'))return;db.disabled=true;db.textContent='删除中';
+    try{const r=await fetch('/api/orders?id='+encodeURIComponent(db.dataset.delOrder),{method:'DELETE',headers:{'x-admin-password':pwd}});
+      if(!r.ok)throw new Error((await r.json()).error||'删除失败');await load();
+    }catch(err){alert('删除失败：'+err.message);db.disabled=false;db.textContent='删除'}return}
+  const cb=e.target.closest('[data-confirm]');
+  if(cb){if(!confirm('确认订单 '+cb.dataset.confirm+' 已到账？'))return;cb.disabled=true;cb.textContent='确认中';
+    try{const r=await fetch('/api/orders/confirm',{method:'POST',headers:{'Content-Type':'application/json','x-admin-password':pwd},body:JSON.stringify({orderId:cb.dataset.confirm})});
+      if(!r.ok)throw new Error((await r.json()).error||'确认失败');await load();
+    }catch(err){alert('确认失败：'+err.message);cb.disabled=false;cb.textContent='确认到账'}return}
+  const b=e.target.closest('[data-deliver]');if(!b)return;
   document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.view==='as'));
   document.getElementById('tabs').classList.add('as');
   document.getElementById('view-orders').classList.remove('on');

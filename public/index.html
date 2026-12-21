@@ -1456,7 +1456,7 @@ padding:9px 15px;border-radius:999px;background:var(--tag-bg);border:1px solid v
 <span class="dot">✓</span>
 </button>
 </div>
-<p class="hint" data-i18n="acctPayNote">支付宝、微信支付均可，到账确认后进入站内聊天收货，账号和安全码即时发送。</p>
+<p class="hint" data-i18n="acctPayNote">支付宝、微信支付均可，付完点「我已支付」，客服人工核对到账后在站内聊天发货。</p>
 </section>
 
 <button class="cta" id="acctNextBtn" type="button"><span data-i18n="ctaNext">下一步 · 去支付</span> <small>¥40.00</small></button>
@@ -1472,7 +1472,7 @@ padding:9px 15px;border-radius:999px;background:var(--tag-bg);border:1px solid v
 </div>
 
 <div class="card">
-<div class="count" id="countLine">请在<b id="countdown">10:00</b>分钟内扫描二维码完成支付</div>
+<div class="count" id="countLine" data-i18n="countLine">请扫描二维码完成支付，付完点下方「我已支付」</div>
 
 <div class="order">
 <span data-i18n="orderNoLabel">订单号：</span><code id="orderNo">—</code>
@@ -1488,13 +1488,10 @@ padding:9px 15px;border-radius:999px;background:var(--tag-bg);border:1px solid v
 <div class="amount" id="amount">15.00<small> 元</small></div>
 <p class="scan-tip" id="scanTip">—</p>
 
-<div class="detect" id="detectLine"><span class="spinner"></span><span><span data-i18n="detect">正在检测付款状态</span> <b id="detectCount">0</b> <span data-i18n="detectUnit">次</span></span></div>
-
-<button class="paid-btn" id="paidBtn" type="button" data-i18n="paidBtn" disabled>等待到账 · 自动确认</button>
-<button class="ghost" id="reorderBtn" type="button" data-i18n="reorder" hidden>订单已超时 · 重新下单</button>
+<button class="paid-btn" id="paidBtn" type="button" data-i18n="paidBtn">我已支付</button>
 <button class="ghost" id="cancelBtn" type="button" data-i18n="cancel">返回修改</button>
 </div>
-<p class="foot" data-i18n="checkoutFoot">请按上方实付金额付款（多出的几分钱用于区分订单）· 到账后自动确认 · 请勿重复付款</p>
+<p class="foot" data-i18n="checkoutFoot">按上方整额付款即可，备注填邀请码/联系方式方便核对；付完点「我已支付」，客服人工核对到账，30 分钟内处理，请保存好订单号</p>
 </main>
 
 <!-- ===== 成功页 ===== -->
@@ -1508,7 +1505,7 @@ padding:9px 15px;border-radius:999px;background:var(--tag-bg);border:1px solid v
 <svg viewBox="0 0 52 52" aria-hidden="true"><path d="M12 27 L22 37 L41 16"/></svg>
 </div>
 <h2 data-i18n="submitOk">提交成功</h2>
-<p id="successP">已收到你的付款确认，正在核对处理，预计 30 分钟内完成。</p>
+<p id="successP">已提交，等待客服人工核对到账，预计 30 分钟内处理完成。请保存好下方订单号，有问题点「联系售后」进站内聊天。</p>
 <div class="acct-contact" id="acctContactCard" hidden>
 <h3 data-i18n="contactTitle">站内聊天收货</h3>
 <p data-i18n="contactSub">已为你带入订单号，进入站内聊天等待发货，账号和安全码会在聊天里即时发送，请勿关闭页面。</p>
@@ -1612,11 +1609,11 @@ padding:9px 15px;border-radius:999px;background:var(--tag-bg);border:1px solid v
 </article>
 <article class="notice-item">
 <h3><span data-i18n="notice2T">购买须知</span></h3>
-<p data-i18n="notice2P">邀请服务基本不支持退款，下单前请核对清楚：邀请码为六位字母，填错将无法处理，付款后预计 30 分钟内处理完成，备注里填邀请码方便核对。成品账号可使用支付宝或微信支付并备注联系方式，到账确认后自动进入站内聊天，账号和安全码在聊天里即时发送。</p>
+<p data-i18n="notice2P">邀请服务基本不支持退款，下单前请核对清楚：邀请码为六位字母，填错将无法处理，付款后预计 30 分钟内处理完成，备注里填邀请码方便核对。成品账号可使用支付宝或微信支付并备注联系方式，付完点「我已支付」，客服人工核对到账后在站内聊天发送账号和安全码。</p>
 </article>
 <article class="notice-item">
 <h3><span data-i18n="notice3T">成品账号 · 包售后说明</span></h3>
-<p data-i18n="notice3P">成品账号为协商老号，含 300 亿额度，包售后。到账确认后自动进入站内聊天交付账号和安全码；售后问题点右下角「售后」在站内聊天留言。</p>
+<p data-i18n="notice3P">成品账号为协商老号，含 300 亿额度，包售后。付完点「我已支付」，客服人工核对到账后在站内聊天交付账号和安全码；售后问题点右下角「售后」在站内聊天留言。</p>
 </article>
 </div>
 <p class="shop-foot" data-i18n="shopFoot">© 大地之子 —— Muse —— 购买前请仔细阅读商品说明及售后规则</p>
@@ -1710,11 +1707,11 @@ padding:9px 15px;border-radius:999px;background:var(--tag-bg);border:1px solid v
 </article>
 <article class="notice-gate-item">
 <h3><span class="notice-no">2</span><span data-i18n="notice2T">购买须知</span></h3>
-<p data-i18n="notice2P">邀请服务基本不支持退款，下单前请核对清楚：邀请码为六位字母，填错将无法处理，付款后预计 30 分钟内处理完成，备注里填邀请码方便核对。成品账号可使用支付宝或微信支付并备注联系方式，到账确认后自动进入站内聊天，账号和安全码在聊天里即时发送。</p>
+<p data-i18n="notice2P">邀请服务基本不支持退款，下单前请核对清楚：邀请码为六位字母，填错将无法处理，付款后预计 30 分钟内处理完成，备注里填邀请码方便核对。成品账号可使用支付宝或微信支付并备注联系方式，付完点「我已支付」，客服人工核对到账后在站内聊天发送账号和安全码。</p>
 </article>
 <article class="notice-gate-item">
 <h3><span class="notice-no">3</span><span data-i18n="notice3T">成品账号 · 包售后说明</span></h3>
-<p data-i18n="notice3P">成品账号为协商老号，含 300 亿额度，包售后。到账确认后自动进入站内聊天交付账号和安全码；售后问题点右下角「售后」在站内聊天留言。</p>
+<p data-i18n="notice3P">成品账号为协商老号，含 300 亿额度，包售后。付完点「我已支付」，客服人工核对到账后在站内聊天交付账号和安全码；售后问题点右下角「售后」在站内聊天留言。</p>
 </article>
 <article class="notice-gate-item">
 <h3><span class="notice-no">4</span><span data-i18n="notice4T">订单查询</span></h3>
@@ -1763,12 +1760,12 @@ planThree:"3 次", planThreeD:"小额体验<br/>灵活选择",
 planCustom:"自选次数", customD:"上下滑动选择 1–30 次，¥1/次，也可直接输入数字", customUnit:"次", customTotal:"合计",
 labelPay:"支付方式", aliName:"支付宝", scanPay:"扫码付款", wxName:"微信支付", ctaNext:"下一步 · 去支付",
 footBrand:"大地之子 · Muse 邀请服务", footNote:"支付时请按页面金额付款，并备注你的邀请码",
-acctHead:"Muse 成品账号", acctDesc:"协商老号，含 300 亿额度，包售后。下单流程：填写联系方式 → 选择支付宝或微信扫码付款 ¥40 → 按实付金额付款，到账自动确认后进入站内聊天，账号和安全码在聊天里即时发送；售后也在站内聊天处理。", acctPayNote:"支付宝、微信支付均可，到账确认后进入站内聊天收货，账号和安全码即时发送。",
+acctHead:"Muse 成品账号", acctDesc:"协商老号，含 300 亿额度，包售后。下单流程：填写联系方式 → 选择支付宝或微信扫码付款 ¥40 → 付完点「我已支付」，客服人工核对到账后进入站内聊天，账号和安全码在聊天里发送；售后也在站内聊天处理。", acctPayNote:"支付宝、微信支付均可，付完点「我已支付」，客服人工核对到账后在站内聊天发货。",
 acctContactSub:"发货与售后联系用", ctaPay:"去支付", footBrand2:"大地之子 · Muse 成品账号", acctFootNote:"请按所选方式支付 ¥40，并备注你的联系方式",
-checkoutTitle:"收银台", orderNoLabel:"订单号：", copy:"复制", detect:"正在检测付款状态", detectUnit:"次",
-paidBtn:"等待到账 · 自动确认", reorder:"订单已超时 · 重新下单", cancel:"返回修改",
-checkoutFoot:"请按上方实付金额付款（多出的几分钱用于区分订单）· 到账后自动确认 · 请勿重复付款",
-orderSubmit:"订单提交", submitOk:"提交成功", successP:"已收到你的付款确认，正在核对处理，预计 30 分钟内完成。", successPAccount:"付款确认成功！正在进入站内聊天等待发货，账号和安全码会在聊天里即时发送，请保持页面打开。", contactTitle:"站内聊天收货", contactSub:"已为你带入订单号，进入站内聊天等待发货，账号和安全码会在聊天里即时发送，请勿关闭页面。", contactTip:"安全码时效短，收到后请立即使用；没收到就在聊天里催一下。", contactDone:"进入站内聊天收货", contactQrAlt:"站内聊天收货", bizContact:"商务合作 · 批量采购 · 代理咨询，点右下角「售后」站内联系", deliveryChatBtn:"进入站内聊天收货", deliveryWait:"付款已确认，正在为你发货。账号和安全码会在这里即时发送，安全码时效短，请保持页面打开、收到立即使用。", deliveryAuto:"成品账号已付款，等待发货（订单号 {order}）",
+checkoutTitle:"收银台", orderNoLabel:"订单号：", copy:"复制", countLine:"请扫描二维码完成支付，付完点下方「我已支付」",
+paidBtn:"我已支付", cancel:"返回修改",
+checkoutFoot:"按上方整额付款即可，备注填邀请码/联系方式方便核对；付完点「我已支付」，客服人工核对到账，30 分钟内处理，请保存好订单号",
+orderSubmit:"订单提交", submitOk:"提交成功", successP:"已提交，等待客服人工核对到账，预计 30 分钟内处理完成。请保存好下方订单号，有问题点「联系售后」进站内聊天。", successPAccount:"已提交，等待客服人工核对到账。正在进入站内聊天，核对后账号和安全码会在聊天里发送，请保持页面打开。", contactTitle:"站内聊天收货", contactSub:"已为你带入订单号，进入站内聊天等待发货，账号和安全码会在聊天里即时发送，请勿关闭页面。", contactTip:"安全码时效短，收到后请立即使用；没收到就在聊天里催一下。", contactDone:"进入站内聊天收货", contactQrAlt:"站内聊天收货", bizContact:"商务合作 · 批量采购 · 代理咨询，点右下角「售后」站内联系", deliveryChatBtn:"进入站内聊天收货", deliveryWait:"已收到你的付款提交，客服人工核对到账后在这里发送账号和安全码，安全码时效短，请保持页面打开、收到立即使用。", deliveryAuto:"成品账号已付款，等待人工确认发货（订单号 {order}）",
 sOrder:"订单号", sProduct:"商品", sCode:"邀请码", sContact:"联系方式", sPlan:"套餐", sPay:"支付方式", sAmount:"金额", sTime:"下单时间",
 ticketLabel:"你的订单号 · 请务必保存", ticketHint:"点这里复制 · 查单和售后都要用它",
 saveTip:"离开页面前请先保存订单号：复制、下载保存，或截图留存都可以。",
@@ -1826,9 +1823,9 @@ agentFoot:"客服时间 8:30–18:00，非客服时间可先留言，上线后�
 noticePin:"置顶", notice1T:"客服与售后时间",
 notice1P:"客服时间 8:30–18:00。订单问题 30 分钟内有专人解决，非客服时间可先在售后聊天框留言。",
 notice2T:"购买须知",
-notice2P:"邀请服务基本不支持退款，下单前请核对清楚：邀请码为六位字母，填错将无法处理，付款后预计 30 分钟内处理完成，备注里填邀请码方便核对。成品账号可使用支付宝或微信支付并备注联系方式，到账确认后自动进入站内聊天，账号和安全码在聊天里即时发送。",
+notice2P:"邀请服务基本不支持退款，下单前请核对清楚：邀请码为六位字母，填错将无法处理，付款后预计 30 分钟内处理完成，备注里填邀请码方便核对。成品账号可使用支付宝或微信支付并备注联系方式，付完点「我已支付」，客服人工核对到账后在站内聊天发送账号和安全码。",
 notice3T:"成品账号 · 包售后说明",
-notice3P:"成品账号为协商老号，含 300 亿额度，包售后。到账确认后自动进入站内聊天交付账号和安全码；售后问题点右下角「售后」在站内聊天留言。",
+notice3P:"成品账号为协商老号，含 300 亿额度，包售后。付完点「我已支付」，客服人工核对到账后在站内聊天交付账号和安全码；售后问题点右下角「售后」在站内聊天留言。",
 noticeGateSub:"大地之子 · 购买前必读",
 noticeGateIntro:"欢迎来到大地之子。购买前请先下滑读完以下公告，读到底勾选「我已阅读」后点继续进入。公告也可在右上角菜单里随时查看。",
 notice4T:"订单查询",
@@ -1856,13 +1853,13 @@ labelPlan:"Choose a plan", recommend:"Popular", planFull:"Full top-up", planFull
 planThree:"3 uses", planThreeD:"Small trial<br/>Flexible",
 planCustom:"Custom count", customD:"Scroll to pick 1–30 uses at ¥1 each, or type a number", customUnit:"uses", customTotal:"Total",
 labelPay:"Payment method", aliName:"Alipay", scanPay:"Scan to pay", wxName:"WeChat Pay", ctaNext:"Next · Pay",
-footBrand:"大地之子 · Muse Invite Service", footNote:"Pay the exact amount shown and note your invite code",
-acctHead:"Muse ready-made account", acctDesc:"An aged account with 30B credits, after-sales covered. Leave your contact, pay ¥40 by Alipay or WeChat Pay at the exact amount shown; once payment is confirmed, in-site chat opens and your account plus security code are sent there instantly.", acctPayNote:"Alipay or WeChat Pay — after payment confirms, delivery happens in in-site chat.",
+footBrand:"大地之子 · Muse Invite Service", footNote:"Pay the amount shown and note your invite code",
+acctHead:"Muse ready-made account", acctDesc:"An aged account with 30B credits, after-sales covered. Leave your contact, pay ¥40 by Alipay or WeChat Pay, then tap \"I have paid\"; after we manually verify receipt, in-site chat opens and your account plus security code are sent there.", acctPayNote:"Alipay or WeChat Pay — tap \"I have paid\" after paying; delivery in in-site chat after manual verification.",
 acctContactSub:"For delivery & after-sales", ctaPay:"Pay", footBrand2:"大地之子 · Muse ready-made account", acctFootNote:"Please pay ¥40 with your chosen method and note your contact",
-checkoutTitle:"Checkout", orderNoLabel:"Order no.:", copy:"Copy", detect:"Checking payment status", detectUnit:"checks",
-paidBtn:"Waiting for payment · auto-confirm", reorder:"Order expired · Start over", cancel:"Back to edit",
-checkoutFoot:"Pay the exact amount shown (extra cents identify your order) · Auto-confirmed on arrival · Don't pay twice",
-orderSubmit:"Order submitted", submitOk:"Submitted", successP:"We've received your payment confirmation and are processing it — usually done within 30 minutes.", successPAccount:"Payment confirmed! Opening in-site chat for delivery — your account and security code will be sent there right away. Please keep this page open.", contactTitle:"Get your account in chat", contactSub:"Your order no. is filled in. Wait in the in-site chat — account and security code are sent there instantly.", contactTip:"Security codes expire quickly — use it as soon as it arrives.", contactDone:"Open in-site chat", contactQrAlt:"In-site chat delivery", bizContact:"Business inquiries · Bulk orders · Agent partnerships — tap Support to chat in-site", deliveryChatBtn:"Open in-site chat for delivery", deliveryWait:"Payment confirmed — preparing your account. Account and security code will be sent here instantly; codes expire quickly, please keep this page open.", deliveryAuto:"Ready-made account paid, awaiting delivery (order {order})",
+checkoutTitle:"Checkout", orderNoLabel:"Order no.:", copy:"Copy", countLine:"Scan the QR code to pay, then tap \"I have paid\" below",
+paidBtn:"I have paid", cancel:"Back to edit",
+checkoutFoot:"Pay the full amount shown and note your invite code / contact. Then tap \"I have paid\" — we verify receipt manually within 30 minutes. Please save your order no.",
+orderSubmit:"Order submitted", submitOk:"Submitted", successP:"Submitted — waiting for manual payment verification, usually done within 30 minutes. Please save your order no. below; tap Support to chat in-site if needed.", successPAccount:"Submitted — waiting for manual payment verification. Opening in-site chat; your account and security code will be sent there after verification. Please keep this page open.", contactTitle:"Get your account in chat", contactSub:"Your order no. is filled in. Wait in the in-site chat — account and security code are sent there instantly.", contactTip:"Security codes expire quickly — use it as soon as it arrives.", contactDone:"Open in-site chat", contactQrAlt:"In-site chat delivery", bizContact:"Business inquiries · Bulk orders · Agent partnerships — tap Support to chat in-site", deliveryChatBtn:"Open in-site chat for delivery", deliveryWait:"Payment submitted — after manual verification your account and security code will be sent here; codes expire quickly, please keep this page open.", deliveryAuto:"Ready-made account paid, awaiting delivery (order {order})",
 sOrder:"Order no.", sProduct:"Product", sCode:"Invite code", sContact:"Contact", sPlan:"Plan", sPay:"Payment", sAmount:"Amount", sTime:"Order time",
 ticketLabel:"Your order no. · Please save it", ticketHint:"Tap to copy · Needed for lookup & support",
 saveTip:"Save your order no. before leaving: copy it, download it, or take a screenshot.",
@@ -2304,7 +2301,7 @@ $("acctNextBtn").addEventListener("click", function(){
 var contact = validContact("acctContact", "acctContactBox", "acctContactHint");
 if (!contact) return;
 state.product = "account"; state.code = ""; state.contact = contact;
-/* 支付宝 / 微信均可：到账确认后进入站内聊天发货 */
+/* 支付宝 / 微信均可：人工核对到账后站内聊天发货 */
 startCheckout();
 });
 
@@ -2335,7 +2332,7 @@ var icon = $("methodIcon");
 icon.textContent = pay.icon; icon.style.background = pay.color;
 var qr = $("qrImg");
 qr.src = pay.img; qr.alt = t(pay.altKey);
-$("amount").innerHTML = money(state.paidAmount != null ? state.paidAmount : plan.price) + "<small>" + t("yuan") + "</small>";
+$("amount").innerHTML = money(plan.price) + "<small>" + t("yuan") + "</small>";
 var tip = $("scanTip");
 tip.textContent = "";
 tip.appendChild(document.createTextNode(t("scanPre") + t(pay.appKey) + t("scanMid")));
@@ -2347,21 +2344,7 @@ tip.appendChild(br);
 tip.appendChild(document.createTextNode(t("remarkPost")));
 }
 function renderCountLine(){
-var line = $("countLine");
-if (state.expired) {
-line.textContent = t("expired") + (state.lang === "zh" ? " · 如已付款请联系右下角客服" : " · If you already paid, contact support");
-line.classList.add("expired");
-return;
-}
-line.classList.remove("expired");
-var m = Math.floor(state.remain / 60), s = state.remain % 60;
-line.textContent = "";
-line.appendChild(document.createTextNode(t("countPre")));
-var b = document.createElement("b");
-b.id = "countdown";
-b.textContent = (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
-line.appendChild(b);
-line.appendChild(document.createTextNode(t("countPost")));
+$("countLine").textContent = t("countLine");
 }
 function createPendingOrder(){
 var isAcct = state.product === "account";
@@ -2372,62 +2355,22 @@ plan:isAcct ? "协商老号 · 300亿额度 · 包售后" : (state.plan === "ful
 custom:Number(state.custom) || null, amount:plan.price, payMethod:state.pay === "wechat" ? "wechat" : "alipay"};
 return fetch("/api/orders", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload)})
 .then(function(r){ return r.json(); })
-.then(function(d){ if (d && d.order && d.order.paidAmount != null) { state.paidAmount = d.order.paidAmount; renderCheckoutTexts(); } })
+.then(function(){})
 .catch(function(){});
-}
-function pollPaid(){
-if (state.paid || state.expired || !state.order) return;
-fetch("/api/orders/status?orderId=" + encodeURIComponent(state.order))
-.then(function(r){ return r.json(); })
-.then(function(d){
-if (d && d.paid) {
-state.paid = true; state.paidAt = d.paidAt ? new Date(d.paidAt) : new Date();
-stopTimers(); fillSuccess(); show("success");
-if (state.product === "account") setTimeout(openDeliveryChat, 380);
-} else if (d && (d.expired || d.status === "expired")) {
-state.expired = true; stopTimers(); renderCountLine();
-$("detectLine").style.display = "none";
-$("paidBtn").hidden = true;
-$("reorderBtn").hidden = false;
-toast(t("reorder"));
-}
-}).catch(function(){});
 }
 function openCheckout(){
 renderCheckoutTexts();
 stopTimers();
-state.remain = 10 * 60; state.expired = false; state.paidAmount = null;
-$("paidBtn").hidden = false; $("paidBtn").disabled = true;
+state.expired = false;
+$("paidBtn").hidden = false; $("paidBtn").disabled = false;
 createPendingOrder();
-$("reorderBtn").hidden = true;
-$("detectLine").style.display = "flex";
-var checks = 0;
-$("detectCount").textContent = "0";
 renderCountLine();
-timers.push(setInterval(function(){
-state.remain--;
-if (state.remain <= 0) {
-state.remain = 0; state.expired = true;
-stopTimers(); renderCountLine();
-$("detectLine").style.display = "none";
-$("paidBtn").hidden = true;
-$("reorderBtn").hidden = false;
-return;
-}
-renderCountLine();
-}, 1000));
-timers.push(setInterval(function(){
-checks++;
-$("detectCount").textContent = String(checks);
-pollPaid();
-}, 3000));
 show("checkout");
 }
 $("copyOrder").addEventListener("click", function(){ copyText(state.order, t("orderCopied"));});
 function backToProduct(){ stopTimers(); show(state.product === "invite" ? "home" : "account");}
 $("backBtn").addEventListener("click", backToProduct);
 $("cancelBtn").addEventListener("click", backToProduct);
-$("reorderBtn").addEventListener("click", backToProduct);
 
 /* ===== 成功页 ===== */
 function fmtTime(d){
@@ -2466,11 +2409,10 @@ t("saveNote"));
 return lines.join("\n");
 }
 $("paidBtn").addEventListener("click", function(){
-/* 未到账不能进入下一步：只立即查一次状态，到账才由 pollPaid 跳转 */
-pollPaid();
-if (!state.paid) return;
+/* 人工确认模式：点「我已支付」进等待人工核对页，订单号保存好，可进站内聊天 */
+state.paid = true; state.paidAt = new Date();
 stopTimers(); fillSuccess(); show("success");
-/* 成品账号：到账确认后进入站内聊天收货 */
+/* 成品账号：进站内聊天等人工确认发货 */
 if (state.product === "account") setTimeout(openDeliveryChat, 380);
 });
 /* ===== 成品账号站内聊天发货：不露私人微信，自动带订单号并通知后台待发货 ===== */
