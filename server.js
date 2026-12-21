@@ -168,8 +168,14 @@ function priceOf(d){
   if(Number.isFinite(n)&&n>=1&&n<=30) return {product:'Muse 邀请服务',plan:'自选 '+n+' 次',amount:n};
   return null;
 }
+
+// 人机验证令牌：打开网页滑块通过后前端带令牌下单，12 小时内有效（HMAC 签名，防伪造）
+const CAPTCHA_TTL_MS=12*60*60*1000;
+function captchaToken(){const exp=Date.now()+CAPTCHA_TTL_MS;const sig=crypto.createHmac('sha256',ADMIN_PASSWORD).update(String(exp)).digest('hex');return exp+'.'+sig}
+function captchaOk(tok){const p=String(tok||'').split('.');if(p.length!==2)return false;const exp=Number(p[0]);if(!Number.isFinite(exp)||exp<Date.now())return false;const sig=crypto.createHmac('sha256',ADMIN_PASSWORD).update(p[0]).digest('hex');return safeEqual(p[1],sig)}
 http.createServer((req,res)=>{
   const url=new URL(req.url,'http://x');
+  if(url.pathname==='/api/captcha'&&req.method==='GET'){return json(res,200,{ok:true,token:captchaToken()})}
   if(url.pathname==='/api/orders'&&req.method==='POST'){
     let b='';req.on('data',c=>{b+=c;if(b.length>1e5)req.destroy()});
     req.on('end',async()=>{try{
@@ -183,6 +189,7 @@ http.createServer((req,res)=>{
       const clientId=String(d.orderId||'').trim().slice(0,64);
       const existing=clientId&&await findOrder(clientId);
       if(existing) return json(res,200,{ok:true,order:existing,duplicated:true});
+      if(!captchaOk(d.captchaToken)) return json(res,403,{error:'请先完成人机验证'});
       const payMethod=d.payMethod==='alipay'?'支付宝':'微信';
       const order={
         id:/^[A-Za-z0-9_-]{4,64}$/.test(clientId)?clientId:'LD'+new Date().toISOString().slice(2,10).replace(/-/g,'')+crypto.randomBytes(3).toString('hex').toUpperCase(),
