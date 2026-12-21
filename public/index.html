@@ -3269,5 +3269,106 @@ function submit(attempt){
 /* 订单在进入收银台时已创建（待支付），此处不再提交，避免重复建单 */
 })();
 </script>
+
+<!-- motion-layer-v1: Anime.js 动效层（boss 2026-12-21 动效库选型） -->
+<style>
+.motion-confetti{position:absolute;left:50%;top:86px;width:8px;height:8px;border-radius:2px;pointer-events:none;z-index:5}
+#view-success .card.success{position:relative;overflow:hidden}
+@media (prefers-reduced-motion:reduce){.motion-confetti{display:none}}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.2/anime.min.js"></script>
+<script>
+(function(){
+"use strict";
+if(window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+function run(targets,opts){
+  var els=(typeof targets==="string"?Array.prototype.slice.call(document.querySelectorAll(targets)):targets);
+  if(!els||!els.length) return;
+  if(window.anime){ var o={targets:els}; for(var k in opts)o[k]=opts[k]; window.anime(o); return; }
+  /* CDN 失败降级：Web Animations API，效果一致不白屏 */
+  els.forEach(function(el,i){
+    var frames=[];
+    if(opts.opacity) frames.push({opacity:opts.opacity[0]},{opacity:opts.opacity[1]});
+    var t0="",t1="";
+    if(opts.translateY){t0+=" translateY("+opts.translateY[0]+"px)";t1+=" translateY("+opts.translateY[1]+"px)";}
+    if(opts.scale){var sc=Array.isArray(opts.scale)?opts.scale:[1,opts.scale];t0+=" scale("+sc[0]+")";t1+=" scale("+sc[1]+")";}
+    if(!frames.length) frames=[{},{}];
+    if(t0){frames[0].transform=t0;frames[1].transform=t1;}
+    try{el.animate(frames,{duration:opts.duration||500,delay:(opts.delayFn?opts.delayFn(i):0),easing:"cubic-bezier(.22,.9,.3,1)",fill:"backwards"});}catch(e){}
+  });
+}
+function staggerDelay(step){return function(el,i){return i*step;};}
+/* 1) 商品卡入场 stagger */
+function cardsIn(){
+  var vis=Array.prototype.filter.call(document.querySelectorAll(".product"),function(el){return el.style.display!=="none"&&el.offsetParent!==null;});
+  var cs=document.getElementById("comingSoon");
+  if(cs&&!cs.hidden) vis=[cs];
+  if(vis.length) run(vis,{opacity:[0,1],translateY:[18,0],scale:[.97,1],duration:560,delay:staggerDelay(90),delayFn:function(i){return i*90;},easing:"easeOutCubic"});
+}
+/* 2) 价格数字滚动（保留原文，结束精确还原） */
+function rollPrice(el){
+  if(!el||el.dataset.rolling) return;
+  var node=null;
+  for(var i=0;i<el.childNodes.length;i++){ if(el.childNodes[i].nodeType===3&&/\d/.test(el.childNodes[i].textContent)){node=el.childNodes[i];break;} }
+  if(!node) return;
+  var orig=node.textContent, m=orig.match(/([\d]+(?:\.\d+)?)/); if(!m) return;
+  var target=parseFloat(m[1]), dec=(m[1].split(".")[1]||"").length, obj={v:0};
+  el.dataset.rolling="1";
+  function upd(){ node.textContent=orig.replace(m[1],obj.v.toFixed(dec)); }
+  function done(){ node.textContent=orig; delete el.dataset.rolling; }
+  if(window.anime){ window.anime({targets:obj,v:target,duration:800,easing:"easeOutExpo",update:upd,complete:done}); }
+  else{ var t0=performance.now(); (function f(t){ var p=Math.min(1,(t-t0)/800); obj.v=target*(1-Math.pow(1-p,3)); upd(); if(p<1)requestAnimationFrame(f); else done(); })(t0); }
+}
+function rollVisiblePrices(){
+  document.querySelectorAll(".tag.price,.acct-price").forEach(function(el){ if(el.offsetParent!==null) rollPrice(el); });
+  ["amount","customPrice","sAmount"].forEach(function(id){ var el=document.getElementById(id); if(el&&el.offsetParent!==null) rollPrice(el); });
+}
+/* 3) 按钮微交互：按下回弹（不拦截点击） */
+document.addEventListener("pointerdown",function(e){
+  var b=e.target.closest&&e.target.closest(".cta,.paid-btn,.search-btn,.cat-pill,.brand-item,.product,.save-btn,.entry-btn");
+  if(!b||b.disabled) return;
+  run([b],{scale:[1,.96],duration:110,easing:"easeOutQuad"});
+  var up=function(){ run([b],{scale:[.96,1],duration:420,easing:"easeOutElastic(1,.55)"});
+    document.removeEventListener("pointerup",up); document.removeEventListener("pointercancel",up); };
+  document.addEventListener("pointerup",up); document.addEventListener("pointercancel",up);
+},{passive:true});
+/* 4) 分类切换过渡 */
+document.addEventListener("click",function(e){
+  if(e.target.closest&&e.target.closest(".cat-pill,.brand-item")){
+    setTimeout(function(){ cardsIn(); rollVisiblePrices(); },40);
+  }
+});
+/* 5) 成功页庆祝：对勾环弹性 + 彩纸粒子 */
+var celebrated=false;
+function celebrate(){
+  var view=document.getElementById("view-success"); if(!view||!view.classList.contains("on")){celebrated=false;return;}
+  if(celebrated) return; celebrated=true;
+  var ring=view.querySelector(".ok-ring");
+  if(ring) run([ring],{scale:[.4,1],opacity:[0,1],duration:700,easing:"easeOutElastic(1,.5)"});
+  var card=view.querySelector(".card.success"); if(!card) return;
+  var colors=["#4f46e5","#7c3aed","#0284c7","#f97316","#38bdf8"];
+  for(var i=0;i<26;i++){
+    var d=document.createElement("span"); d.className="motion-confetti";
+    d.style.background=colors[i%colors.length]; card.appendChild(d);
+    var ang=Math.random()*Math.PI*2, dist=70+Math.random()*130;
+    var dx=Math.cos(ang)*dist, dy=Math.sin(ang)*dist*.65+60;
+    if(window.anime){ window.anime({targets:d,translateX:dx,translateY:dy,rotate:Math.random()*540-270,opacity:[1,0],duration:950+Math.random()*450,easing:"easeOutCubic",complete:(function(el){return function(){el.remove();};})(d)}); }
+    else{ try{var a=d.animate([{transform:"translate(0,0)",opacity:1},{transform:"translate("+dx+"px,"+dy+"px) rotate(360deg)",opacity:0}],{duration:1100,easing:"cubic-bezier(.22,.9,.3,1)"}); a.onfinish=(function(el){return function(){el.remove();};})(d);}catch(e){d.remove();} }
+  }
+  rollVisiblePrices();
+}
+var sv=document.getElementById("view-success");
+if(sv) new MutationObserver(celebrate).observe(sv,{attributes:true,attributeFilter:["class"]});
+/* 视图切换时价格滚动（结账/详情） */
+["view-home","view-account","view-checkout"].forEach(function(id){
+  var v=document.getElementById(id); if(!v) return;
+  new MutationObserver(function(){ if(v.classList.contains("on")) setTimeout(rollVisiblePrices,60); })
+    .observe(v,{attributes:true,attributeFilter:["class"]});
+});
+function init(){ cardsIn(); rollVisiblePrices(); }
+if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",function(){setTimeout(init,60);});
+else setTimeout(init,60);
+})();
+</script>
 </body>
 </html>
