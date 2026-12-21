@@ -89,7 +89,7 @@ td.amt{font-weight:800}
 <input id="pwd" type="password" placeholder="后台密码"> <button class="btn" type="button" id="loginBtn">登录</button>
 <p id="err"></p></div>
 <div id="panel" class="hidden">
-<div class="stats"><div class="stat glass">总单数<b id="total">0</b></div><div class="stat glass">成品号待发货<b id="waitShip">0</b></div><div class="stat glass">总金额<b id="sum">¥0</b></div></div>
+<div class="stats"><div class="stat glass">总单数<b id="total">0</b></div><div class="stat glass">待发货<b id="waitShip">0</b></div><div class="stat glass">总金额<b id="sum">¥0</b></div></div>
 <div class="tabs glass" id="tabs"><div class="thumb"></div><button type="button" class="tab on" data-view="orders">订单信息</button><button type="button" class="tab" data-view="as">售后聊天</button></div>
 <div class="view on" id="view-orders"><div class="card glass"><div class="sec-head"><h2>订单列表</h2><span class="badge">每10秒自动刷新</span><span class="badge">待确认 <b id="waitConfirm">0</b> 单</span><span style="flex:1"></span><button class="btn" type="button" id="refreshBtn">刷新</button></div>
 <table><thead><tr><th>状态</th><th>邀请码</th><th>联系方式</th><th>订单编号</th><th>付款品类</th><th>金额</th><th>支付方式</th><th>时间</th><th>操作</th></tr></thead><tbody id="rows"></tbody></table>
@@ -109,7 +109,7 @@ async function load(){
   const d=await r.json(),o=d.orders;
   let asList=[];try{const ar0=await fetch('/api/after-sales',{headers:{'x-admin-password':pwd}});if(ar0.ok)asList=(await ar0.json()).afterSales||[]}catch(e){}
   const repliedOrders=new Set(asList.filter(x=>x.reply&&x.orderId).map(x=>x.orderId));
-  const isAcct=x=>String(x.product||'').includes('成品账号');
+  const isAcct=x=>String(x.product||'').includes('成品账号')||String(x.product||'').includes('GPT PLUS')||String(x.product||'').includes('GPT Plus')||String(x.product||'').includes('GPT GO')||String(x.product||'').includes('CodeX 实卡接码');
   const waitList=o.filter(x=>isAcct(x)&&x.status==='paid'&&!repliedOrders.has(x.id));
   document.getElementById('waitShip').textContent=waitList.length;
   document.getElementById('waitConfirm').textContent=o.filter(x=>x.status!=='paid').length;
@@ -135,10 +135,10 @@ function renderChat(list,orders){
     if(x.contact){c.contacts.add(x.contact);c.contact=c.contact||x.contact}
     c.key=c.orderId?'o:'+c.orderId:'c:'+c.contact;c.items.push(x);
   });
-  (orders||[]).filter(x=>String(x.product||'').includes('成品账号')&&x.status==='paid').forEach(x=>{
+  (orders||[]).filter(x=>(String(x.product||'').includes('成品账号')||String(x.product||'').includes('GPT PLUS')||String(x.product||'').includes('GPT Plus')||String(x.product||'').includes('GPT GO')||String(x.product||'').includes('CodeX 实卡接码'))&&x.status==='paid').forEach(x=>{
     if(!groups.find(g=>g.orderIds.has(x.id))){
       const replied=list.some(a=>a.orderId===x.id&&a.reply);
-      if(!replied)groups.push({key:'o:'+x.id,orderId:x.id,contact:x.contact||'',orderIds:new Set([x.id]),contacts:new Set(x.contact?[x.contact]:[]),items:[{id:'',orderId:x.id,contact:x.contact||'',issue:'【待发货】成品账号已付款，等待发送账号+安全码',reply:'',time:x.paidAt||x.time,placeholder:true}]});
+      if(!replied)groups.push({key:'o:'+x.id,orderId:x.id,contact:x.contact||'',orderIds:new Set([x.id]),contacts:new Set(x.contact?[x.contact]:[]),items:[{id:'',orderId:x.id,contact:x.contact||'',issue:String(x.product||'').includes('GPT GO')?'【待发货】GPT GO 已付款，等待发送卡密和自助站点':String(x.product||'').includes('CodeX 实卡接码')?'【待发货】CodeX 实卡接码已付款，等待发送号码和接码链接':String(x.product||'').includes('GPT PLUS')?'【待发货】GPT PLUS 已付款，等待交付':String(x.product||'').includes('GPT Plus 一个月成品账号')?'【待发货】GPT Plus 成品账号已付款，等待发送账号+密码+2FA':'【待发货】成品账号已付款，等待发送账号+安全码',reply:'',time:x.paidAt||x.time,placeholder:true}]});
     }
   });
   convs=groups.sort((a,b)=>new Date(b.items[b.items.length-1].time)-new Date(a.items[a.items.length-1].time));
