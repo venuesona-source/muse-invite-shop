@@ -199,8 +199,10 @@ function captchaOk(tok){const p=String(tok||'').split('.');if(p.length!==2)retur
 
 const GOOGLE_CLIENT_ID='910915681869-qulfm89b9dkbgurcevjl8sjskbkabcrm.apps.googleusercontent.com';
 async function verifyGoogle(cred){try{if(!cred)return null;const r=await fetch('https://oauth2.googleapis.com/tokeninfo?id_token='+encodeURIComponent(cred));if(!r.ok)return null;const j=await r.json();if(j.aud!==GOOGLE_CLIENT_ID||!j.email)return null;return {email:j.email,name:j.name||'',sub:j.sub}}catch(e){return null}}
+function couponRate(code){try{const m=JSON.parse(process.env.COUPON_CODES||'{}');const r=Number(m[String(code||'').trim().toUpperCase()]);return r>0&&r<1?r:null}catch(e){return null}}
 http.createServer((req,res)=>{
   const url=new URL(req.url,'http://x');
+  if(url.pathname==='/api/coupon'&&req.method==='GET'){const r=couponRate(url.searchParams.get('code'));return json(res,200,{ok:!!r,rate:r})}
   if(url.pathname==='/api/time'&&req.method==='GET'){return json(res,200,{ok:true,now:Date.now()})}
   if(url.pathname==='/api/captcha'&&req.method==='GET'){return json(res,200,{ok:true,token:captchaToken()})}
   if(url.pathname==='/api/orders'&&req.method==='POST'){
@@ -220,6 +222,7 @@ http.createServer((req,res)=>{
       const payMethod=d.payMethod==='alipay'?'支付宝':'微信';
       const gUser=await verifyGoogle(d.googleCredential);
       let rate=1,tier='';if(gUser){let prior=[];if(USE_SUPABASE){try{prior=await supa('orders','select=*&contact=ilike.'+encodeURIComponent('*登录:'+gUser.email+'*')+'&limit=200')}catch(e){}}const paidCount=Math.max(prior.filter(o=>o.status==='paid').length,readOrders().filter(o=>String(o.contact).includes('登录:'+gUser.email)&&o.status==='paid').length);if(paidCount>=100){rate=0.91;tier='同行会员九一折'}else if(paidCount>=50){rate=0.93;tier='挚友会员九三折'}else if(paidCount>=10){rate=0.95;tier='知遇会员九五折'}else if(paidCount>=1){rate=0.98;tier='初遇会员九八折'}else{rate=0.99;tier='新用户九九折'}}
+      const cr=couponRate(d.couponCode);if(cr){rate=rate*cr;tier=(tier?tier+' + ':'')+'优惠码'+Math.round(cr*100)+'折'}
       const finalAmount=Math.round(priced.amount*rate*100)/100;
       const finalContact=gUser?(contact+' | 登录:'+gUser.email):contact;
       const order={

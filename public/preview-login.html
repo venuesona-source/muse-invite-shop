@@ -5159,9 +5159,11 @@ if(u){label.innerHTML=u.name+' <span class="auth-new">'+(u.tier||'新用户')+'<
 pill.onclick=function(){var u=null;try{u=JSON.parse(localStorage.getItem('vs_user')||'null')}catch(e){}
 if(u){openMember(u);return}
 var m=document.createElement('div');m.className='auth-modal';
-m.innerHTML='<div class="auth-card"><h3>登录 venuesona</h3><p class="auth-note">登录后订单归到你的账号名下，方便查单和售后。不登录也能以访客身份下单。<br><b style="color:#f97316">新用户九九折 · 完成一单升级初遇会员九八折</b></p><div id="authGoogle" style="display:flex;justify-content:center"></div><p class="auth-note">微信登录需企业资质，暂未开放。</p><button class="auth-g" id="authClose">先以访客逛逛</button></div>';
+m.innerHTML='<div class="auth-card"><h3>登录 venuesona</h3><p class="auth-note">登录后订单归到你的账号名下，方便查单和售后。不登录也能以访客身份下单。<br><b style="color:#f97316">新用户九九折 · 完成一单升级初遇会员九八折</b></p><div id="authGoogle" style="display:flex;justify-content:center"></div><p class="auth-note">微信登录需企业资质，暂未开放。</p><div style="display:flex;gap:8px;margin:10px 0"><input id="couponInput" placeholder="优惠码（选填）" style="flex:1;padding:10px;border-radius:10px;border:1px solid rgba(124,58,237,.35)"><button class="auth-g" id="couponBtn" type="button">验证</button></div><p class="auth-note" id="couponMsg"></p><button class="auth-g" id="authClose">先以访客逛逛</button></div>';
 document.body.appendChild(m);
 m.querySelector('#authClose').onclick=function(){m.remove()};
+var ci=m.querySelector('#couponInput');ci.value=localStorage.getItem('vs_coupon')||'';
+m.querySelector('#couponBtn').onclick=function(){fetch('/api/coupon?code='+encodeURIComponent(ci.value)).then(function(r){return r.json()}).then(function(d){if(d.ok){localStorage.setItem('vs_coupon',ci.value.trim().toUpperCase());m.querySelector('#couponMsg').textContent='优惠码有效，下单自动叠加折扣'}else{m.querySelector('#couponMsg').textContent='优惠码无效'}})};
 google.accounts.id.initialize({client_id:'910915681869-qulfm89b9dkbgurcevjl8sjskbkabcrm.apps.googleusercontent.com',callback:function(r){var pl=JSON.parse(atob(r.credential.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));var seen=localStorage.getItem('vs_seen_'+pl.sub);localStorage.setItem('vs_user',JSON.stringify({name:pl.name||pl.email,email:pl.email,credential:r.credential,isNew:!seen}));localStorage.setItem('vs_seen_'+pl.sub,'1');m.remove();render()}});
 google.accounts.id.renderButton(m.querySelector('#authGoogle'),{theme:'outline',size:'large',width:280,text:'signin_with'});};
 render();})();
@@ -5219,7 +5221,7 @@ document.querySelectorAll('#helpCenter,#helpCenterMenu').forEach(function(el){el
 #hcTabs{gap:12px!important;margin:18px 0!important}
 @media(max-width:640px){#hcWrap{flex-direction:column}#hcNav{width:auto!important;display:flex;overflow-x:auto;padding:14px!important}#hcNav button{white-space:nowrap;width:auto!important;margin:0 10px 0 0}}
 </style><script>
-(function(){var of=window.fetch;window.fetch=function(u,o){try{if(String(u).includes('/api/orders')&&o&&o.method==='POST'&&o.body){var u2=JSON.parse(localStorage.getItem('vs_user')||'null');if(u2&&u2.credential){var d=JSON.parse(o.body);d.googleCredential=u2.credential;o.body=JSON.stringify(d)}}}catch(e){}return of(u,o)}})();
+(function(){var of=window.fetch;window.fetch=function(u,o){try{if(String(u).includes('/api/orders')&&o&&o.method==='POST'&&o.body){var u2=JSON.parse(localStorage.getItem('vs_user')||'null');var d=JSON.parse(o.body);var cp=localStorage.getItem('vs_coupon');if(cp)d.couponCode=cp;if(u2&&u2.credential){d.googleCredential=u2.credential;o.body=JSON.stringify(d)}}}catch(e){}return of(u,o)}})();
 </script>
 <script>
 (function(){function apply(){var u=null;try{u=JSON.parse(localStorage.getItem('vs_user')||'null')}catch(e){}
