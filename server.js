@@ -222,7 +222,7 @@ http.createServer((req,res)=>{
       const payMethod=d.payMethod==='alipay'?'支付宝':'微信';
       const gUser=await verifyGoogle(d.googleCredential);
       let rate=1,tier='';if(gUser){let prior=[];if(USE_SUPABASE){try{prior=await supa('orders','select=*&contact=ilike.'+encodeURIComponent('*登录:'+gUser.email+'*')+'&limit=200')}catch(e){}}const paidCount=Math.max(prior.filter(o=>o.status==='paid').length,readOrders().filter(o=>String(o.contact).includes('登录:'+gUser.email)&&o.status==='paid').length);if(paidCount>=100){rate=0.91;tier='同行会员九一折'}else if(paidCount>=50){rate=0.93;tier='挚友会员九三折'}else if(paidCount>=10){rate=0.95;tier='知遇会员九五折'}else if(paidCount>=1){rate=0.98;tier='初遇会员九八折'}else{rate=0.99;tier='新用户九九折'}}
-      const cr=couponRate(d.couponCode);if(cr){rate=rate*cr;tier=(tier?tier+' + ':'')+'优惠码'+Math.round(cr*100)+'折'}
+      const cr=couponRate(d.couponCode);if(cr){rate=rate*cr;tier=(tier?tier+' + ':'')+'礼遇码'+Math.round(cr*100)+'折'}
       const finalAmount=Math.round(priced.amount*rate*100)/100;
       const finalContact=gUser?(contact+' | 登录:'+gUser.email):contact;
       const order={
