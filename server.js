@@ -219,7 +219,7 @@ http.createServer((req,res)=>{
       if(!captchaOk(d.captchaToken)) return json(res,403,{error:'请先完成人机验证'});
       const payMethod=d.payMethod==='alipay'?'支付宝':'微信';
       const gUser=await verifyGoogle(d.googleCredential);
-      let rate=1,tier='';if(gUser){let prior=[];if(USE_SUPABASE){try{prior=await supa('orders','select=*&contact=ilike.'+encodeURIComponent('*登录:'+gUser.email+'*')+'&limit=200')}catch(e){}}const paidCount=Math.max(prior.filter(o=>o.status==='paid').length,readOrders().filter(o=>String(o.contact).includes('登录:'+gUser.email)&&o.status==='paid').length);if(paidCount>=100){rate=0.90;tier='同行会员九折'}else if(paidCount>=50){rate=0.93;tier='挚友会员九三折'}else if(paidCount>=10){rate=0.94;tier='知遇会员九四折'}else if(paidCount>=1){rate=0.9499;tier='初遇会员94.99折'}}
+      let rate=1,tier='';if(gUser){let prior=[];if(USE_SUPABASE){try{prior=await supa('orders','select=*&contact=ilike.'+encodeURIComponent('*登录:'+gUser.email+'*')+'&limit=200')}catch(e){}}const paidCount=Math.max(prior.filter(o=>o.status==='paid').length,readOrders().filter(o=>String(o.contact).includes('登录:'+gUser.email)&&o.status==='paid').length);if(paidCount>=100){rate=0.90;tier='同行会员九折'}else if(paidCount>=50){rate=0.93;tier='挚友会员九三折'}else if(paidCount>=10){rate=0.94;tier='知遇会员九四折'}else if(paidCount>=1){rate=0.9499;tier='初遇会员94.99折'}else{rate=0.99;tier='新用户九九折'}}
       const finalAmount=Math.round(priced.amount*rate*100)/100;
       const finalContact=gUser?(contact+' | 登录:'+gUser.email):contact;
       const order={
