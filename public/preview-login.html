@@ -5155,11 +5155,11 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden&&!re
 <script>
 (function(){var pill=document.getElementById('authPill'),label=document.getElementById('authLabel'),st=document.getElementById('authStatusLabel');
 function render(){var u=null;try{u=JSON.parse(localStorage.getItem('vs_user')||'null')}catch(e){}
-if(u){label.innerHTML=u.name+' <span class="auth-new">'+(u.member?'会员':'初遇会员')+'</span>';st.textContent=u.member?'会员':'初遇会员'}else{label.textContent='登录';st.textContent='访客在线'}}
+if(u){label.innerHTML=u.name+' <span class="auth-new">'+(u.tier||'新用户')+'</span>';st.textContent=u.tier||'新用户'}else{label.textContent='登录';st.textContent='访客在线'}}
 pill.onclick=function(){var u=null;try{u=JSON.parse(localStorage.getItem('vs_user')||'null')}catch(e){}
 if(u){if(confirm('退出登录？')){localStorage.removeItem('vs_user');render()}return}
 var m=document.createElement('div');m.className='auth-modal';
-m.innerHTML='<div class="auth-card"><h3>登录 venuesona</h3><p class="auth-note">登录后订单归到你的账号名下，方便查单和售后。不登录也能以访客身份下单。<br><b style="color:#f97316">初遇会员享94.99折 · 会员享九五折</b></p><div id="authGoogle" style="display:flex;justify-content:center"></div><p class="auth-note">微信登录需企业资质，暂未开放。</p><button class="auth-g" id="authClose">先以访客逛逛</button></div>';
+m.innerHTML='<div class="auth-card"><h3>登录 venuesona</h3><p class="auth-note">登录后订单归到你的账号名下，方便查单和售后。不登录也能以访客身份下单。<br><b style="color:#f97316">完成一单升级初遇会员享94.99折</b></p><div id="authGoogle" style="display:flex;justify-content:center"></div><p class="auth-note">微信登录需企业资质，暂未开放。</p><button class="auth-g" id="authClose">先以访客逛逛</button></div>';
 document.body.appendChild(m);
 m.querySelector('#authClose').onclick=function(){m.remove()};
 google.accounts.id.initialize({client_id:'910915681869-qulfm89b9dkbgurcevjl8sjskbkabcrm.apps.googleusercontent.com',callback:function(r){var pl=JSON.parse(atob(r.credential.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));var seen=localStorage.getItem('vs_seen_'+pl.sub);localStorage.setItem('vs_user',JSON.stringify({name:pl.name||pl.email,email:pl.email,credential:r.credential,isNew:!seen}));localStorage.setItem('vs_seen_'+pl.sub,'1');m.remove();render()}});
@@ -5168,7 +5168,7 @@ render();})();
 </script><script>
 (function(){
 var FAQ={
-'购买与套餐':[['应该选哪个套餐？','按需求选：邀请服务适合已有 Muse 账号想拉次数的；成品账号开箱即用。商品详情里有说明，不确定先问客服。'],['购买前需要准备什么？','邀请服务准备好你的 6 位邀请码；成品账号准备好接收的联系方式。'],['登录有什么优惠？','初遇会员享94.99折 · 会员享九五折，不登录也能以访客身份下单。']],
+'购买与套餐':[['应该选哪个套餐？','按需求选：邀请服务适合已有 Muse 账号想拉次数的；成品账号开箱即用。商品详情里有说明，不确定先问客服。'],['购买前需要准备什么？','邀请服务准备好你的 6 位邀请码；成品账号准备好接收的联系方式。'],['登录有什么优惠？','完成一单升级初遇会员享94.99折，不登录也能以访客身份下单。']],
 '支付与订单':[['支持哪些付款方式？','支持微信、支付宝整额付款，付款后点「我已支付」，人工核对到账后交付。'],['支付成功但页面没变化怎么办？','人工核对需要一点时间，售后时间 08:30–18:00 内处理；超时未处理请带订单号联系客服。'],['订单记录在哪里查看？','在右上角三点菜单「订单查询」，可用订单号或联系方式查询。']],
 '交付与到账':[['下单后多久能收到？','核对到账后尽快交付，售后时间内处理。'],['交付内容在哪里查看？','成品账号等通过站内聊天交付，请留意订单页消息。']],
 '退款与售后':[['什么情况下可以申请退款？','邀请服务基本不退款；商品问题请在 30 分钟内提出，联系售后处理。'],['售后问题怎么提交？','右下售后入口，或 QQ 625383601、邮箱 venuesona@gmail.com，附订单号。']]};
@@ -5225,12 +5225,12 @@ document.querySelectorAll('#helpCenter,#helpCenterMenu').forEach(function(el){el
 (function(){function apply(){var u=null;try{u=JSON.parse(localStorage.getItem('vs_user')||'null')}catch(e){}
 document.querySelectorAll('.tag.price,.hv-card strong').forEach(function(el){
  if(!el.dataset.orig)el.dataset.orig=el.innerHTML;
- if(u&&u.credential){el.innerHTML=el.dataset.orig.replace(/¥([0-9]+(?:\.[0-9]+)?)/g,function(m,n){var v=Math.round(parseFloat(n)*(u.member?95:94.99))/100;return '¥'+(v%1?v.toFixed(2):v)})}
+ if(u&&u.credential&&u.tier){el.innerHTML=el.dataset.orig.replace(/¥([0-9]+(?:\.[0-9]+)?)/g,function(m,n){var v=Math.round(parseFloat(n)*94.99)/100;return '¥'+(v%1?v.toFixed(2):v)})}
  else el.innerHTML=el.dataset.orig;
 })}apply();setInterval(apply,1500)})();
 </script>
 <script>
 (function(){var u=null;try{u=JSON.parse(localStorage.getItem('vs_user')||'null')}catch(e){}
-if(u&&u.credential&&!u.member){fetch('/api/my-orders?credential='+encodeURIComponent(u.credential)).then(function(r){return r.json()}).then(function(d){if(d.orders&&d.orders.some(function(o){return o.status==='paid'})){u.member=true;localStorage.setItem('vs_user',JSON.stringify(u));location.reload()}}).catch(function(){})}})();
+if(u&&u.credential){fetch('/api/my-orders?credential='+encodeURIComponent(u.credential)).then(function(r){return r.json()}).then(function(d){var c=(d.orders||[]).filter(function(o){return o.status==='paid'}).length;var tier=c>=10?'知遇会员':(c>=1?'初遇会员':null);if(tier!==u.tier){u.tier=tier;localStorage.setItem('vs_user',JSON.stringify(u));location.reload()}}).catch(function(){})}})();
 </script>
 </html>
