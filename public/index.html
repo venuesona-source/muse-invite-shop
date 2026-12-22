@@ -5310,4 +5310,4 @@ setInterval(sync,800);
 document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('#catNextBtn')){var t=(document.getElementById('catTitle')||{}).textContent||'';if(t.indexOf('team母号')>=0){var v=(document.getElementById('safePw')||{}).value||'';if(v.length<4){e.preventDefault();e.stopImmediatePropagation();alert('请先设置安全密码（至少4位）');return}try{localStorage.setItem('vs_safe_pw',v)}catch(_){}}}},true);
 var of=window.fetch;window.fetch=function(u,o){try{if(typeof u==='string'&&u.indexOf('/api/orders')>=0&&o&&o.body){var pw=localStorage.getItem('vs_safe_pw');if(pw){var b=JSON.parse(o.body);b.contact=(b.contact||'')+' | 安全密码:'+pw;o.body=JSON.stringify(b)}}}catch(_){}return of.apply(this,arguments)};
 })();
-</script></html>
+</script><script>fetch('/api/visit',{method:'POST'}).catch(function(){})</script></html>

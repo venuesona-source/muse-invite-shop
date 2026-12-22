@@ -91,7 +91,7 @@ td.amt{font-weight:800}
 <div id="panel" class="hidden">
 <div class="stats"><div class="stat glass">总单数<b id="total">0</b></div><div class="stat glass">待发货<b id="waitShip">0</b></div><div class="stat glass">总金额<b id="sum">¥0</b></div></div>
 <div class="tabs glass" id="tabs"><div class="thumb"></div><button type="button" class="tab on" data-view="orders">订单信息</button><button type="button" class="tab" data-view="as">售后聊天</button></div>
-<div class="view on" id="view-orders"><div class="card glass"><div class="sec-head"><h2>订单列表</h2><span class="badge">每10秒自动刷新</span><span class="badge">待确认 <b id="waitConfirm">0</b> 单</span><span style="flex:1"></span><button class="btn" type="button" id="refreshBtn">刷新</button></div>
+<div class="view on" id="view-orders"><div class="card glass"><div class="sec-head"><h2>订单列表</h2><span class="badge">今日浏览 <b id="visitToday">-</b> · 累计 <b id="visitTotal">-</b></span><span class="badge">每10秒自动刷新</span><span class="badge">待确认 <b id="waitConfirm">0</b> 单</span><span style="flex:1"></span><button class="btn" type="button" id="refreshBtn">刷新</button></div>
 <table><thead><tr><th>状态</th><th>邀请码</th><th>联系方式</th><th>订单编号</th><th>付款品类</th><th>金额</th><th>支付方式</th><th>时间</th><th>操作</th></tr></thead><tbody id="rows"></tbody></table>
 <p id="empty" class="empty">暂无订单</p></div></div>
 <div class="view" id="view-as"><div class="card glass"><div class="sec-head"><h2>售后聊天</h2><span class="badge">共 <b id="asTotal">0</b> 个会话 · 每5秒自动刷新</span></div>
@@ -222,4 +222,4 @@ document.getElementById('chatInput').addEventListener('input',e=>chatDraft=e.tar
 document.getElementById('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat()});
 async function login(){pwd=document.getElementById('pwd').value;if(await load())try{sessionStorage.setItem('adminPwd',pwd)}catch(e){}}
 document.getElementById('pwd').addEventListener('keydown',e=>{if(e.key==='Enter')login()});if(pwd)load();setInterval(()=>{if(pwd)load()},5000);
-</script></body></html>
+</script><script>function loadVisits(){fetch('/api/visits').then(r=>r.json()).then(d=>{document.getElementById('visitToday').textContent=d.today;document.getElementById('visitTotal').textContent=d.total}).catch(()=>{})}loadVisits();setInterval(loadVisits,10000)</script></body></html>

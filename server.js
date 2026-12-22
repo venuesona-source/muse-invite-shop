@@ -200,9 +200,12 @@ function captchaOk(tok){const p=String(tok||'').split('.');if(p.length!==2)retur
 const GOOGLE_CLIENT_ID='910915681869-qulfm89b9dkbgurcevjl8sjskbkabcrm.apps.googleusercontent.com';
 async function verifyGoogle(cred){try{if(!cred)return null;const r=await fetch('https://oauth2.googleapis.com/tokeninfo?id_token='+encodeURIComponent(cred));if(!r.ok)return null;const j=await r.json();if(j.aud!==GOOGLE_CLIENT_ID||!j.email)return null;return {email:j.email,name:j.name||'',sub:j.sub}}catch(e){return null}}
 function couponRate(code){try{const m=JSON.parse(process.env.COUPON_CODES||'{}');const r=Number(m[String(code||'').trim().toUpperCase()]);return r>0&&r<1?r:null}catch(e){return null}}
+const VISITS={total:0,days:{}};
 http.createServer((req,res)=>{
   const url=new URL(req.url,'http://x');
   if(url.pathname==='/api/coupon'&&req.method==='GET'){const r=couponRate(url.searchParams.get('code'));return json(res,200,{ok:!!r,rate:r})}
+  if(url.pathname==='/api/visit'&&req.method==='POST'){const d=new Date(Date.now()+8*3600e3).toISOString().slice(0,10);VISITS.total++;VISITS.days[d]=(VISITS.days[d]||0)+1;return json(res,200,{ok:true})}
+  if(url.pathname==='/api/visits'&&req.method==='GET'){const d=new Date(Date.now()+8*3600e3).toISOString().slice(0,10);return json(res,200,{ok:true,today:VISITS.days[d]||0,total:VISITS.total,days:VISITS.days})}
   if(url.pathname==='/api/time'&&req.method==='GET'){return json(res,200,{ok:true,now:Date.now()})}
   if(url.pathname==='/api/captcha'&&req.method==='GET'){return json(res,200,{ok:true,token:captchaToken()})}
   if(url.pathname==='/api/orders'&&req.method==='POST'){
