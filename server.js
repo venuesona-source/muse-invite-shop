@@ -11,17 +11,14 @@ const ORDER_TTL_MS=Number(process.env.ORDER_TTL_MS)||10*60*1000;
 const SUPABASE_URL=(process.env.SUPABASE_URL||'').replace(/\/+$/,'');
 const SUPABASE_KEY=process.env.SUPABASE_KEY||'';
 const USE_SUPABASE=!!(SUPABASE_URL&&SUPABASE_KEY);
-const ROOT=__dirname, PUB=path.join(ROOT,'public'), DATA=path.join(ROOT,'data','orders.json'), ASDATA=path.join(ROOT,'data','after-sales.json'), VIEWDATA=path.join(ROOT,'data','views.json');
+const ROOT=__dirname, PUB=path.join(ROOT,'public'), DATA=path.join(ROOT,'data','orders.json'), ASDATA=path.join(ROOT,'data','after-sales.json');
 fs.mkdirSync(path.dirname(DATA),{recursive:true});
 if(!fs.existsSync(DATA)) fs.writeFileSync(DATA,'[]');
 if(!fs.existsSync(ASDATA)) fs.writeFileSync(ASDATA,'[]');
-if(!fs.existsSync(VIEWDATA)) fs.writeFileSync(VIEWDATA,'{}');
 const readOrders=()=>{try{return JSON.parse(fs.readFileSync(DATA,'utf8'))}catch{return[]}};
 const saveOrders=o=>fs.writeFileSync(DATA,JSON.stringify(o,null,2));
 const readAfterSales=()=>{try{return JSON.parse(fs.readFileSync(ASDATA,'utf8'))}catch{return[]}};
 const saveAfterSales=o=>fs.writeFileSync(ASDATA,JSON.stringify(o,null,2));
-const readViews=()=>{try{return JSON.parse(fs.readFileSync(VIEWDATA,'utf8'))}catch{return{}}};
-const saveViews=o=>{try{fs.writeFileSync(VIEWDATA,JSON.stringify(o))}catch{}};
 const send=(res,code,type,body)=>{res.writeHead(code,{'Content-Type':type+';charset=utf-8','Cache-Control':'no-store'});res.end(body)};
 const json=(res,code,obj)=>send(res,code,'application/json',JSON.stringify(obj));
 const mime={'.html':'text/html','.jpg':'image/jpeg','.png':'image/png','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml'};
@@ -50,8 +47,8 @@ const rowToAfter=r=>({id:r.id,orderId:r.order_id||'',contact:r.contact||'',issue
 // 人工确认：pending 订单不自动过期作废（旧 expired 单也可由后台手动确认到账）
 async function expireStale(orders){return orders}
 async function listOrders(){
-  if(USE_SUPABASE){try{return expireStale((await supa('orders','select=*&order=created_at.desc&limit=500')).map(r=>mergeMirror(rowToOrder(r))).filter(o=>!isViewRow(o)))}catch(e){console.error(e.message)}}
-  return expireStale(readOrders().filter(o=>!isViewRow(o)));
+  if(USE_SUPABASE){try{return expireStale((await supa('orders','select=*&order=created_at.desc&limit=500')).map(r=>mergeMirror(rowToOrder(r))))}catch(e){console.error(e.message)}}
+  return expireStale(readOrders());
 }
 async function findOrder(id){
   if(USE_SUPABASE){try{const rows=await supa('orders','select=*&id=eq.'+encodeURIComponent(id)+'&limit=1');if(rows.length)return (await expireStale([mergeMirror(rowToOrder(rows[0]))]))[0]}catch(e){console.error(e.message)}}
@@ -84,9 +81,9 @@ async function deleteOrder(id){
 async function lookupOrders(orderId,contact){
   if(USE_SUPABASE){try{
     const q=orderId?'id=eq.'+encodeURIComponent(orderId):'contact=eq.'+encodeURIComponent(contact);
-    return expireStale((await supa('orders','select=*&'+q+'&order=created_at.desc&limit=20')).map(r=>mergeMirror(rowToOrder(r))).filter(o=>!isViewRow(o)));
+    return expireStale((await supa('orders','select=*&'+q+'&order=created_at.desc&limit=20')).map(r=>mergeMirror(rowToOrder(r))));
   }catch(e){console.error(e.message)}}
-  return expireStale(readOrders().filter(o=>!isViewRow(o)&&(orderId?o.id===orderId:o.contact===contact)).slice(0,20));
+  return expireStale(readOrders().filter(o=>orderId?o.id===orderId:o.contact===contact).slice(0,20));
 }
 async function listAfterSales(){
   if(USE_SUPABASE){try{return (await supa('after_sales','select=*&order=created_at.asc&limit=500')).map(rowToAfter)}catch(e){console.error(e.message)}}
@@ -135,31 +132,6 @@ async function lookupAfterSales(orderId,contact){
     return (await supa('after_sales','select=*&'+q+'&order=created_at.asc&limit=200')).map(rowToAfter);
   }catch(e){console.error(e.message)}}
   return readAfterSales().filter(x=>orderId?x.orderId===orderId:x.contact===contact).sort((a,b)=>new Date(a.time)-new Date(b.time)).slice(-200);
-}
-
-// ---- 浏览量统计（2026-12-23 boss 要求监控店的浏览量）----
-// 按北京时间分天计数，只记次数不记访客信息。云端借 orders 表存一行/天
-// （product='__pageview__'，amount=当日次数），重启不丢；本地 views.json 兜底。
-// 统计行已从订单列表/查单里过滤，不会出现在后台订单里。
-const viewDay=()=>new Date(Date.now()+8*3600*1000).toISOString().slice(0,10);
-const isViewRow=o=>String(o.id||'').startsWith('__views_')||o.product==='__pageview__';
-async function recordView(){
-  const day=viewDay(),id='__views_'+day;
-  const local=readViews();local[day]=(Number(local[day])||0)+1;saveViews(local);
-  if(USE_SUPABASE){try{
-    const rows=await supa('orders','select=*&id=eq.'+encodeURIComponent(id)+'&limit=1');
-    if(rows.length) await supa('orders','id=eq.'+encodeURIComponent(id),{method:'PATCH',body:{amount:(Number(rows[0].amount)||0)+1}});
-    else await supa('orders','',{method:'POST',body:{id,invite_code:'',contact:'',product:'__pageview__',plan:day,amount:1,pay_method:''}});
-  }catch(e){console.error(e.message)}}
-}
-async function viewStats(){
-  const day=viewDay();const days={...readViews()};
-  if(USE_SUPABASE){try{
-    const rows=await supa('orders','select=*&product=eq.__pageview__&limit=1000');
-    rows.forEach(r=>{const d=String(r.plan||String(r.id).slice(8));days[d]=Math.max(Number(days[d])||0,Number(r.amount)||0)});
-  }catch(e){console.error(e.message)}}
-  const total=Object.values(days).reduce((a,n)=>a+(Number(n)||0),0);
-  return {today:Number(days[day])||0,total,day};
 }
 
 // ---- 支付确认（免签监听）----
@@ -228,15 +200,13 @@ function captchaOk(tok){const p=String(tok||'').split('.');if(p.length!==2)retur
 const GOOGLE_CLIENT_ID='910915681869-qulfm89b9dkbgurcevjl8sjskbkabcrm.apps.googleusercontent.com';
 async function verifyGoogle(cred){try{if(!cred)return null;const r=await fetch('https://oauth2.googleapis.com/tokeninfo?id_token='+encodeURIComponent(cred));if(!r.ok)return null;const j=await r.json();if(j.aud!==GOOGLE_CLIENT_ID||!j.email)return null;return {email:j.email,name:j.name||'',sub:j.sub}}catch(e){return null}}
 function couponRate(code){try{const m=JSON.parse(process.env.COUPON_CODES||'{}');const r=Number(m[String(code||'').trim().toUpperCase()]);return r>0&&r<1?r:null}catch(e){return null}}
+const VISITS={total:0,days:{}};
 http.createServer((req,res)=>{
   const url=new URL(req.url,'http://x');
   if(url.pathname==='/api/coupon'&&req.method==='GET'){const r=couponRate(url.searchParams.get('code'));return json(res,200,{ok:!!r,rate:r})}
+  if(url.pathname==='/api/visit'&&req.method==='POST'){const d=new Date(Date.now()+8*3600e3).toISOString().slice(0,10);VISITS.total++;VISITS.days[d]=(VISITS.days[d]||0)+1;return json(res,200,{ok:true})}
+  if(url.pathname==='/api/visits'&&req.method==='GET'){const d=new Date(Date.now()+8*3600e3).toISOString().slice(0,10);return json(res,200,{ok:true,today:VISITS.days[d]||0,total:VISITS.total,days:VISITS.days})}
   if(url.pathname==='/api/time'&&req.method==='GET'){return json(res,200,{ok:true,now:Date.now()})}
-  if(url.pathname==='/api/views'&&req.method==='GET'){
-    if(req.headers['x-admin-password']!==ADMIN_PASSWORD) return json(res,401,{error:'密码错误'});
-    viewStats().then(v=>json(res,200,{ok:true,...v})).catch(()=>json(res,500,{error:'统计失败'}));
-    return;
-  }
   if(url.pathname==='/api/captcha'&&req.method==='GET'){return json(res,200,{ok:true,token:captchaToken()})}
   if(url.pathname==='/api/orders'&&req.method==='POST'){
     let b='';req.on('data',c=>{b+=c;if(b.length>1e5)req.destroy()});
@@ -423,7 +393,6 @@ http.createServer((req,res)=>{
     listAfterSales().then(afterSales=>json(res,200,{afterSales}));
     return;
   }
-  if(req.method==='GET'&&(url.pathname==='/'||url.pathname==='/index.html')&&!/bot|crawler|spider|headless|preview/i.test(req.headers['user-agent']||'')) recordView().catch(()=>{});
   let file=url.pathname==='/'?'index.html':url.pathname==='/admin'?'admin.html':url.pathname.slice(1);
   const fp=path.join(PUB,path.normalize(file));
   if(!fp.startsWith(PUB)||!fs.existsSync(fp)||fs.statSync(fp).isDirectory()) return send(res,404,'text/plain','404');
