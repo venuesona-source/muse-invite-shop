@@ -5165,4 +5165,42 @@ m.querySelector('#authClose').onclick=function(){m.remove()};
 google.accounts.id.initialize({client_id:'910915681869-qulfm89b9dkbgurcevjl8sjskbkabcrm.apps.googleusercontent.com',callback:function(r){var pl=JSON.parse(atob(r.credential.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));var seen=localStorage.getItem('vs_seen_'+pl.sub);localStorage.setItem('vs_user',JSON.stringify({name:pl.name||pl.email,isNew:!seen}));localStorage.setItem('vs_seen_'+pl.sub,'1');m.remove();render()}});
 google.accounts.id.renderButton(m.querySelector('#authGoogle'),{theme:'outline',size:'large',width:280,text:'signin_with'});};
 render();})();
-</script><script>document.querySelectorAll('#helpCenter,#helpCenterMenu').forEach(function(el){el.onclick=function(){var m=document.createElement('div');m.className='auth-modal';m.innerHTML='<div class="auth-card" style="text-align:left"><h3>帮助中心</h3><p class="auth-note"><b>怎么下单？</b><br>选商品下单，整额付款后点「我已支付」，人工核对到账后交付。</p><p class="auth-note"><b>多久交付？</b><br>售后时间 08:30–18:00，核对到账后尽快处理。</p><p class="auth-note"><b>订单有问题？</b><br>30 分钟内联系售后，可用订单号或联系方式查询。</p><p class="auth-note"><b>联系客服</b><br>QQ 625383601 · venuesona@gmail.com</p><button class="auth-g" onclick="this.closest(\'.auth-modal\').remove()">关闭</button></div>';document.body.appendChild(m)}});</script></html>
+</script><script>
+(function(){
+var FAQ={
+'购买与套餐':[['应该选哪个套餐？','按需求选：邀请服务适合已有 Muse 账号想拉次数的；成品账号开箱即用。商品详情里有说明，不确定先问客服。'],['购买前需要准备什么？','邀请服务准备好你的 6 位邀请码；成品账号准备好接收的联系方式。'],['登录有什么优惠？','登录后下单享九五折优惠，不登录也能以访客身份下单。']],
+'支付与订单':[['支持哪些付款方式？','支持微信、支付宝整额付款，付款后点「我已支付」，人工核对到账后交付。'],['支付成功但页面没变化怎么办？','人工核对需要一点时间，售后时间 08:30–18:00 内处理；超时未处理请带订单号联系客服。'],['订单记录在哪里查看？','在右上角三点菜单「订单查询」，可用订单号或联系方式查询。']],
+'交付与到账':[['下单后多久能收到？','核对到账后尽快交付，售后时间内处理。'],['交付内容在哪里查看？','成品账号等通过站内聊天交付，请留意订单页消息。']],
+'退款与售后':[['什么情况下可以申请退款？','邀请服务基本不退款；商品问题请在 30 分钟内提出，联系售后处理。'],['售后问题怎么提交？','右下售后入口，或 QQ 625383601、邮箱 venuesona@gmail.com，附订单号。']]};
+var PAGES={
+'购买指南':'<h3>购买指南</h3><p class="auth-note">选商品、填信息、扫码付款，三步完成。</p><p class="auth-note">1 选择商品　2 填写邀请码/联系方式　3 微信或支付宝整额付款后点「我已支付」</p><p class="auth-note">付款前请确认金额整额支付，人工核对到账后交付。</p>',
+'售后说明':'<h3>售后说明</h3><p class="auth-note">售后时间 08:30–18:00。订单问题请在 30 分钟内提出，可用订单号或联系方式二选一查询。邀请服务基本不退款。</p>',
+'客服与联系':'<h3>客服与联系</h3><p class="auth-note">QQ客服 625383601<br>客服邮箱 venuesona@gmail.com<br>售后时间 08:30–18:00<br>提交问题时请附订单号。</p>',
+'关于 venuesona':'<h3>关于 venuesona</h3><p class="auth-note">venuesona 提供 Muse 邀请服务、成品账号及其他数字商品，真挚的服务。</p>',
+'服务须知':'<h3>服务须知</h3><p class="auth-note">购买前请仔细阅读商品说明及售后规则。数字商品交付后请及时查收。</p>',
+'隐私说明':'<h3>隐私说明</h3><p class="auth-note">详见 <a href="/privacy.html" target="_blank">隐私政策</a> 与 <a href="/terms.html" target="_blank">服务条款</a>。</p>'};
+function open(){
+ var m=document.createElement('div');m.className='auth-modal';
+ m.innerHTML='<div class="auth-card" style="max-width:860px;width:94vw;max-height:88vh;display:flex;flex-direction:column;text-align:left;padding:0;overflow:hidden"><div style="display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid #eee"><b>帮助中心</b><button id="hcX" style="border:0;background:none;font-size:20px;cursor:pointer">×</button></div><div style="display:flex;min-height:0;flex:1"><div id="hcNav" style="width:170px;flex:none;background:#f6f6fa;padding:14px;overflow:auto"></div><div id="hcBody" style="flex:1;padding:20px;overflow:auto"></div></div></div>';
+ document.body.appendChild(m);m.querySelector('#hcX').onclick=function(){m.remove()};
+ var nav=m.querySelector('#hcNav'),body=m.querySelector('#hcBody');
+ var items=['购买指南','常见问题','售后说明','客服与联系','关于 venuesona','服务须知','隐私说明'];
+ items.forEach(function(t){var b=document.createElement('button');b.textContent=t;b.style.cssText='display:block;width:100%;text-align:left;border:0;background:none;padding:10px;border-radius:10px;cursor:pointer;font:inherit';b.onclick=function(){show(t)};nav.appendChild(b)});
+ function show(t){
+  nav.querySelectorAll('button').forEach(function(b){b.style.background=b.textContent===t?'#e9e4ff':'none';b.style.fontWeight=b.textContent===t?'900':'400'});
+  if(t!=='常见问题'){body.innerHTML=PAGES[t];return}
+  body.innerHTML='<h3>常见问题</h3><p class="auth-note">可搜索套餐、付款、发货、退款</p><input id="hcQ" placeholder="搜索问题，如退款" style="width:100%;padding:11px;border:1px solid #ddd;border-radius:12px;box-sizing:border-box"><div id="hcTabs" style="margin:12px 0;display:flex;gap:8px;flex-wrap:wrap"></div><div id="hcList"></div>';
+  var tabs=body.querySelector('#hcTabs'),list=body.querySelector('#hcList'),q=body.querySelector('#hcQ'),cur='购买与套餐';
+  Object.keys(FAQ).forEach(function(c){var b=document.createElement('button');b.textContent=c;b.style.cssText='border:1px solid #ccc;border-radius:999px;padding:6px 14px;cursor:pointer;font:inherit;background:#fff';b.onclick=function(){cur=c;draw()};tabs.appendChild(b)});
+  function draw(){tabs.querySelectorAll('button').forEach(function(b){b.style.background=b.textContent===cur?'#1e1b3d':'#fff';b.style.color=b.textContent===cur?'#fff':'#222'});
+   var kw=q.value.trim(),html='';
+   FAQ[cur].forEach(function(x){if(kw&&x[0].indexOf(kw)<0&&x[1].indexOf(kw)<0)return;html+='<details style="border-bottom:1px solid #eee;padding:12px 0"><summary style="font-weight:900;cursor:pointer">'+x[0]+'</summary><p class="auth-note">'+x[1]+'</p></details>'});
+   list.innerHTML=html||'<p class="auth-note">没找到相关问题，换个关键词试试。</p>'}
+  q.oninput=draw;draw();
+ }
+ show('常见问题');
+}
+document.querySelectorAll('#helpCenter,#helpCenterMenu').forEach(function(el){el.onclick=open});
+})();
+</script>
+</html>
