@@ -5157,7 +5157,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden&&!re
 function render(){var u=null;try{u=JSON.parse(localStorage.getItem('vs_user')||'null')}catch(e){}
 if(u){label.innerHTML=u.name+' <span class="auth-new">'+(u.tier||'新用户')+'</span>';st.textContent=u.tier||'新用户'}else{label.textContent='登录';st.textContent='访客在线'}}
 pill.onclick=function(){var u=null;try{u=JSON.parse(localStorage.getItem('vs_user')||'null')}catch(e){}
-if(u){if(confirm('退出登录？')){localStorage.removeItem('vs_user');render()}return}
+if(u){openMember(u);return}
 var m=document.createElement('div');m.className='auth-modal';
 m.innerHTML='<div class="auth-card"><h3>登录 venuesona</h3><p class="auth-note">登录后订单归到你的账号名下，方便查单和售后。不登录也能以访客身份下单。<br><b style="color:#f97316">新用户九九折 · 完成一单升级初遇会员九八折</b></p><div id="authGoogle" style="display:flex;justify-content:center"></div><p class="auth-note">微信登录需企业资质，暂未开放。</p><button class="auth-g" id="authClose">先以访客逛逛</button></div>';
 document.body.appendChild(m);
@@ -5232,5 +5232,28 @@ document.querySelectorAll('.tag.price,.hv-card strong').forEach(function(el){
 <script>
 (function(){var u=null;try{u=JSON.parse(localStorage.getItem('vs_user')||'null')}catch(e){}
 if(u&&u.credential){fetch('/api/my-orders?credential='+encodeURIComponent(u.credential)).then(function(r){return r.json()}).then(function(d){var c=(d.orders||[]).filter(function(o){return o.status==='paid'}).length;var tier=c>=100?'同行会员':(c>=50?'挚友会员':(c>=10?'知遇会员':(c>=1?'初遇会员':null)));if(tier!==u.tier){u.tier=tier;localStorage.setItem('vs_user',JSON.stringify(u));location.reload()}}).catch(function(){})}})();
+</script>
+
+<style>
+.lv-card{max-width:420px}.lv-steps{display:flex;align-items:flex-end;gap:6px;margin:18px 0 6px}
+.lv-step{flex:1;text-align:center;opacity:.45;transition:all .6s}.lv-step.on{opacity:1}
+.lv-bar{border-radius:10px 10px 4px 4px;background:linear-gradient(180deg,rgba(167,139,250,.35),rgba(96,165,250,.25));border:1px solid rgba(255,255,255,.6);margin:0 auto;width:78%;transition:height .8s cubic-bezier(.2,.9,.3,1.2)}
+.lv-step.on .lv-bar{background:linear-gradient(180deg,#a78bfa,#60a5fa);box-shadow:0 6px 18px rgba(124,58,237,.35)}
+.lv-step b{display:block;font-size:12px;margin-top:6px}.lv-step span{font-size:11px;opacity:.8}
+.lv-out{width:100%;margin-top:14px;padding:11px;border-radius:12px;border:1px solid rgba(239,68,68,.4);background:rgba(239,68,68,.08);color:#dc2626;font-weight:700;cursor:pointer}
+</style>
+<script>
+function openMember(u){
+var m=document.createElement('div');m.className='auth-modal';
+var tiers=[['新用户','九九折',0,26],['初遇会员','九八折',1,44],['知遇会员','九五折',10,64],['挚友会员','九三折',50,86],['同行会员','九一折',100,110]];
+m.innerHTML='<div class="auth-card lv-card"><h3>'+u.name+'</h3><p class="auth-note" id="lvInfo">正在读取订单…</p><div class="lv-steps">'+tiers.map(function(t,i){return '<div class="lv-step" data-i="'+i+'"><div class="lv-bar" style="height:6px" data-h="'+t[3]+'"></div><b>'+t[0]+'</b><span>'+t[1]+'<br>'+(t[2]?t[2]+' 单':'注册')+'</span></div>'}).join('')+'</div><button class="auth-g" id="lvClose">关闭</button><button class="lv-out" id="lvOut">退出登录</button></div>';
+document.body.appendChild(m);
+m.querySelector('#lvClose').onclick=function(){m.remove()};
+m.querySelector('#lvOut').onclick=function(){localStorage.removeItem('vs_user');location.reload()};
+function show(c){var idx=c>=100?4:(c>=50?3:(c>=10?2:(c>=1?1:0)));
+m.querySelector('#lvInfo').innerHTML='当前等级：<b>'+tiers[idx][0]+'</b>（'+tiers[idx][1]+'）· 已完成订单 <b>'+c+'</b> 单'+(idx<4?' · 再完成 '+(tiers[idx+1][2]-c)+' 单升 '+tiers[idx+1][0]:' · 已是最高等级');
+m.querySelectorAll('.lv-step').forEach(function(el,i){setTimeout(function(){el.querySelector('.lv-bar').style.height=el.querySelector('.lv-bar').dataset.h+'px';if(i<=idx)el.classList.add('on')},i*160)})}
+if(u.credential){fetch('/api/my-orders?credential='+encodeURIComponent(u.credential)).then(function(r){return r.json()}).then(function(d){show((d.orders||[]).filter(function(o){return o.status==='paid'}).length)}).catch(function(){show(0)})}else show(0);
+}
 </script>
 </html>
