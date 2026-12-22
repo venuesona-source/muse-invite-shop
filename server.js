@@ -219,11 +219,12 @@ http.createServer((req,res)=>{
       if(!captchaOk(d.captchaToken)) return json(res,403,{error:'请先完成人机验证'});
       const payMethod=d.payMethod==='alipay'?'支付宝':'微信';
       const gUser=await verifyGoogle(d.googleCredential);
-      const finalAmount=gUser?Math.round(priced.amount*95)/100:priced.amount;
+      let rate=1;if(gUser){let prior=[];if(USE_SUPABASE){try{prior=await supa('orders','select=*&contact=ilike.'+encodeURIComponent('*登录:'+gUser.email+'*')+'&limit=50')}catch(e){}}const hasPaid=prior.some(o=>o.status==='paid')||readOrders().some(o=>String(o.contact).includes('登录:'+gUser.email)&&o.status==='paid');rate=hasPaid?0.95:0.9499}
+      const finalAmount=Math.round(priced.amount*rate*100)/100;
       const finalContact=gUser?(contact+' | 登录:'+gUser.email):contact;
       const order={
         id:/^[A-Za-z0-9_-]{4,64}$/.test(clientId)?clientId:'LD'+new Date().toISOString().slice(2,10).replace(/-/g,'')+crypto.randomBytes(3).toString('hex').toUpperCase(),
-        inviteCode,contact:finalContact,product:priced.product,plan:priced.plan+(gUser?'（登录九五折）':''),amount:finalAmount,
+        inviteCode,contact:finalContact,product:priced.product,plan:priced.plan+(gUser?(rate<0.95?'（初遇会员94.99折）':'（会员九五折）'):''),amount:finalAmount,
         status:'pending',paidAmount:finalAmount,paidAt:null,
         payMethod,time:new Date().toISOString()};
       await insertOrder(order);
