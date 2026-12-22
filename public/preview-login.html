@@ -5155,7 +5155,7 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden&&!re
 <script>
 (function(){var pill=document.getElementById('authPill'),label=document.getElementById('authLabel'),st=document.getElementById('authStatusLabel');
 function render(){var u=null;try{u=JSON.parse(localStorage.getItem('vs_user')||'null')}catch(e){}
-if(u){label.innerHTML=u.name+' <span class="auth-new">新用户</span>';st.textContent='新用户'}else{label.textContent='登录';st.textContent='访客在线'}}
+if(u){label.innerHTML=u.name+' <span class="auth-new">'+(u.member?'会员':'初遇会员')+'</span>';st.textContent=u.member?'会员':'初遇会员'}else{label.textContent='登录';st.textContent='访客在线'}}
 pill.onclick=function(){var u=null;try{u=JSON.parse(localStorage.getItem('vs_user')||'null')}catch(e){}
 if(u){if(confirm('退出登录？')){localStorage.removeItem('vs_user');render()}return}
 var m=document.createElement('div');m.className='auth-modal';
@@ -5228,5 +5228,9 @@ document.querySelectorAll('.tag.price,.hv-card strong').forEach(function(el){
  if(u&&u.credential){el.innerHTML=el.dataset.orig.replace(/¥([0-9]+(?:\.[0-9]+)?)/g,function(m,n){var v=Math.round(parseFloat(n)*95)/100;return '¥'+(v%1?v.toFixed(2):v)})}
  else el.innerHTML=el.dataset.orig;
 })}apply();setInterval(apply,1500)})();
+</script>
+<script>
+(function(){var u=null;try{u=JSON.parse(localStorage.getItem('vs_user')||'null')}catch(e){}
+if(u&&u.credential&&!u.member){fetch('/api/my-orders?credential='+encodeURIComponent(u.credential)).then(function(r){return r.json()}).then(function(d){if(d.orders&&d.orders.some(function(o){return o.status==='paid'})){u.member=true;localStorage.setItem('vs_user',JSON.stringify(u));location.reload()}}).catch(function(){})}})();
 </script>
 </html>
