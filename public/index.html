@@ -1736,7 +1736,7 @@ body{background:#f4f1ff!important}
 <span class="mi"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10.8 14-5.3v12.9L3 13v-2.2Z"/><path d="M7 13.6v4.2a2 2 0 0 0 4 0v-3M19.5 9a4.2 4.2 0 0 1 0 6"/></svg></span>
 <span data-i18n="menuNotice">公告</span><span class="m-arrow" aria-hidden="true">›</span>
 </button>
-<button class="menu-item" type="button" role="menuitem" id="helpCenterMenu"><span class="mi">?</span><span>帮助中心</span><span class="m-arrow" aria-hidden="true">›</span></button>
+<button class="menu-item" type="button" role="menuitem" id="helpCenterMenu"><span class="mi">?</span><span>帮助中心</span><span class="m-arrow" aria-hidden="true">›</span></button><a class="menu-item" role="menuitem" href="/tutorials.html" style="text-decoration:none;color:inherit"><span class="mi">📖</span><span>上号手册</span><span class="m-arrow" aria-hidden="true">›</span></a>
 </nav>
 </div>
 </header>
@@ -2842,7 +2842,7 @@ body{background:#f4f1ff!important}
 <h3 class="twofa-title">谷歌身份验证器 2FA 动态验证码</h3>
 <p class="page-intro">请勿在共享设备或不可信网络中输入密钥。重要账号建议使用官方身份验证器应用。密钥只在本页内存中使用，不上传服务器，用完请点「清除密钥」。</p>
 <div class="twofa-status" id="twofaStatus">尚未设置密钥</div>
-<input class="oq-input twofa-input" id="twofaSecret" type="text" placeholder="请粘贴32位密钥（2FA）" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="64" aria-label="32位2FA密钥" />
+<input class="oq-input twofa-input" id="twofaSecret" type="text" placeholder="请粘贴16位或32位密钥（2FA）" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="64" aria-label="16位或32位2FA密钥" />
 <button class="oq-btn twofa-gen" id="twofaGen" type="button">粘贴并生成</button>
 <div class="twofa-code" id="twofaCode" aria-live="polite">------</div>
 <div class="twofa-count"><span id="twofaCount">--</span> 秒后刷新</div>
@@ -4542,7 +4542,7 @@ $("chatInput").focus();
 var twofaSecret="", twofaTimer=null, twofaOffset=0, twofaCode="";
 function twofaB32(str){
  var clean=String(str||"").replace(/[\s-]/g,"").toUpperCase().replace(/=+$/,"");
- if(!/^[A-Z2-7]{32}$/.test(clean)) return null;
+ if(!/^[A-Z2-7]{16}$/.test(clean)&&!/^[A-Z2-7]{32}$/.test(clean)) return null;
  var alpha="ABCDEFGHIJKLMNOPQRSTUVWXYZ234567", bits=0, val=0, out=[];
  for(var i=0;i<clean.length;i++){ val=(val<<5)|alpha.indexOf(clean[i]); bits+=5; if(bits>=8){ out.push((val>>>(bits-8))&255); bits-=8; } }
  return new Uint8Array(out);
@@ -4579,7 +4579,7 @@ async function twofaGenerate(fromPaste){
   try{ raw=await navigator.clipboard.readText(); inp.value=raw; }catch(e){}
  }
  var clean=String(raw||"").replace(/[\s-]/g,"").toUpperCase();
- if(!twofaB32(clean)){ toast("密钥必须为32位Base32字符"); inp.classList.add("err"); inp.focus(); return; }
+ if(!twofaB32(clean)){ toast("密钥必须为16位或32位Base32字符"); inp.classList.add("err"); inp.focus(); return; }
  inp.classList.remove("err"); twofaSecret=clean;
  $("twofaStatus").textContent="密钥已设置 · 本地生成中";
  await twofaTick();
@@ -4588,7 +4588,7 @@ async function twofaGenerate(fromPaste){
 }
 $("twofaGen").addEventListener("click",function(){ twofaGenerate(true); });
 $("twofaSecret").addEventListener("keydown",function(e){ if(e.key==="Enter"){e.preventDefault();twofaGenerate(false);} });
-$("twofaSecret").addEventListener("input",function(){ this.classList.remove("err"); if(this.value.replace(/[\s-]/g,"").length>=32) twofaGenerate(false); });
+var twofaInputTimer=null; $("twofaSecret").addEventListener("input",function(){ this.classList.remove("err"); var n=this.value.replace(/[\s-]/g,"").length; clearTimeout(twofaInputTimer); if(n===16||n===32) twofaInputTimer=setTimeout(function(){twofaGenerate(false);},600); });
 $("twofaCopy").addEventListener("click",function(){
  if(!twofaCode){ toast("请先生成验证码"); return; }
  copyText(twofaCode,"验证码已复制");
