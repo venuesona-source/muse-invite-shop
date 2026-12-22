@@ -4588,7 +4588,7 @@ async function twofaGenerate(fromPaste){
 }
 $("twofaGen").addEventListener("click",function(){ twofaGenerate(true); });
 $("twofaSecret").addEventListener("keydown",function(e){ if(e.key==="Enter"){e.preventDefault();twofaGenerate(false);} });
-$("twofaSecret").addEventListener("input",function(){ this.classList.remove("err"); });
+$("twofaSecret").addEventListener("input",function(){ this.classList.remove("err"); if(this.value.replace(/[\s-]/g,"").length>=32) twofaGenerate(false); });
 $("twofaCopy").addEventListener("click",function(){
  if(!twofaCode){ toast("请先生成验证码"); return; }
  copyText(twofaCode,"验证码已复制");
