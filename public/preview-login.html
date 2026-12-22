@@ -5225,12 +5225,12 @@ document.querySelectorAll('#helpCenter,#helpCenterMenu').forEach(function(el){el
 (function(){function apply(){var u=null;try{u=JSON.parse(localStorage.getItem('vs_user')||'null')}catch(e){}
 document.querySelectorAll('.tag.price,.hv-card strong').forEach(function(el){
  if(!el.dataset.orig)el.dataset.orig=el.innerHTML;
- if(u&&u.credential&&u.tier){el.innerHTML=el.dataset.orig.replace(/¥([0-9]+(?:\.[0-9]+)?)/g,function(m,n){var v=Math.round(parseFloat(n)*94.99)/100;return '¥'+(v%1?v.toFixed(2):v)})}
+ if(u&&u.credential&&u.tier){el.innerHTML=el.dataset.orig.replace(/¥([0-9]+(?:\.[0-9]+)?)/g,function(m,n){var f=u.tier==='同行会员'?90:(u.tier==='挚友会员'?93:(u.tier==='知遇会员'?94:94.99));var v=Math.round(parseFloat(n)*f)/100;return '¥'+(v%1?v.toFixed(2):v)})}
  else el.innerHTML=el.dataset.orig;
 })}apply();setInterval(apply,1500)})();
 </script>
 <script>
 (function(){var u=null;try{u=JSON.parse(localStorage.getItem('vs_user')||'null')}catch(e){}
-if(u&&u.credential){fetch('/api/my-orders?credential='+encodeURIComponent(u.credential)).then(function(r){return r.json()}).then(function(d){var c=(d.orders||[]).filter(function(o){return o.status==='paid'}).length;var tier=c>=10?'知遇会员':(c>=1?'初遇会员':null);if(tier!==u.tier){u.tier=tier;localStorage.setItem('vs_user',JSON.stringify(u));location.reload()}}).catch(function(){})}})();
+if(u&&u.credential){fetch('/api/my-orders?credential='+encodeURIComponent(u.credential)).then(function(r){return r.json()}).then(function(d){var c=(d.orders||[]).filter(function(o){return o.status==='paid'}).length;var tier=c>=100?'同行会员':(c>=50?'挚友会员':(c>=10?'知遇会员':(c>=1?'初遇会员':null)));if(tier!==u.tier){u.tier=tier;localStorage.setItem('vs_user',JSON.stringify(u));location.reload()}}).catch(function(){})}})();
 </script>
 </html>
