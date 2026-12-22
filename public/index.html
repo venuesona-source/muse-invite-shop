@@ -1977,10 +1977,10 @@ body{background:#f4f1ff!important}
 
 <style>.site-foot{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;max-width:1100px;margin:48px auto 10px;padding:34px 22px;text-align:left}.site-foot h4{margin:0 0 14px;font-size:15px}.site-foot a{display:block;color:inherit;opacity:.72;text-decoration:none;margin:10px 0;font-size:14px;cursor:pointer}.site-foot a:hover{opacity:1}@media(max-width:700px){.site-foot{grid-template-columns:1fr 1fr}}</style>
 <footer class="site-foot">
-<div><h4>商品与指南</h4><a data-foot="shop">购买产品</a><a data-foot="notice">使用指南</a><a data-foot="notice">帮助中心</a></div>
+<div><h4>商品与指南</h4><a data-foot="shop">购买产品</a><a id="helpCenter">帮助中心</a></div>
 <div><h4>订单支持</h4><a data-foot="orders">我的订单</a><a data-foot="notice">售后说明</a></div>
-<div><h4>关于平台</h4><a data-foot="notice">关于 venuesona</a><a data-foot="agent">邀请返利</a><a data-foot="agent">企业采购</a><a data-foot="notice">信任与安全</a></div>
-<div><h4>联系客服</h4><a data-foot="orders">站内售后 ↗</a><a>售后时间 08:30–18:00</a><a href="mailto:venuesona@gmail.com">客服邮箱 venuesona@gmail.com</a></div>
+<div><h4>关于平台</h4><a data-foot="notice">关于 venuesona</a><a data-foot="agent">邀请返利</a></div>
+<div><h4>联系客服</h4><a data-foot="orders">站内售后 ↗</a><a>QQ客服 625383601</a><a>售后时间 08:30–18:00</a><a href="mailto:venuesona@gmail.com">客服邮箱 venuesona@gmail.com</a></div>
 </footer>
 <script>document.querySelectorAll('[data-foot]').forEach(function(a){a.onclick=function(){var b=document.querySelector('[data-menu="'+a.dataset.foot+'"]');if(b)b.click()}})</script>
 <p class="shop-foot" data-i18n="shopFoot">© 大地之子 —— Muse —— 购买前请仔细阅读商品说明及售后规则</p>
@@ -5164,4 +5164,4 @@ m.querySelector('#authClose').onclick=function(){m.remove()};
 google.accounts.id.initialize({client_id:'910915681869-qulfm89b9dkbgurcevjl8sjskbkabcrm.apps.googleusercontent.com',callback:function(r){var pl=JSON.parse(atob(r.credential.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));var seen=localStorage.getItem('vs_seen_'+pl.sub);localStorage.setItem('vs_user',JSON.stringify({name:pl.name||pl.email,isNew:!seen}));localStorage.setItem('vs_seen_'+pl.sub,'1');m.remove();render()}});
 google.accounts.id.renderButton(m.querySelector('#authGoogle'),{theme:'outline',size:'large',width:280,text:'signin_with'});};
 render();})();
-</script></html>
+</script><script>document.getElementById('helpCenter').onclick=function(){var m=document.createElement('div');m.className='auth-modal';m.innerHTML='<div class="auth-card" style="text-align:left"><h3>帮助中心</h3><p class="auth-note"><b>怎么下单？</b><br>选商品下单，整额付款后点「我已支付」，人工核对到账后交付。</p><p class="auth-note"><b>多久交付？</b><br>售后时间 08:30–18:00，核对到账后尽快处理。</p><p class="auth-note"><b>订单有问题？</b><br>30 分钟内联系售后，可用订单号或联系方式查询。</p><p class="auth-note"><b>联系客服</b><br>QQ 625383601 · venuesona@gmail.com</p><button class="auth-g" onclick="this.closest(\'.auth-modal\').remove()">关闭</button></div>';document.body.appendChild(m)};</script></html>
