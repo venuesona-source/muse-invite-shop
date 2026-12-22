@@ -240,7 +240,7 @@ http.createServer((req,res)=>{
   }
   if(url.pathname==='/api/orders'&&req.method==='GET'){
     if(req.headers['x-admin-password']!==ADMIN_PASSWORD) return json(res,401,{error:'密码错误'});
-    listOrders().then(orders=>json(res,200,{orders}));
+    listOrders().then(orders=>json(res,200,{orders:orders.filter(o=>!String(o.id).startsWith('__views_'))}));
     return;
   }
   // 后台删单：DELETE /api/orders?id=订单号（需后台密码，测试单/误单清理用）
