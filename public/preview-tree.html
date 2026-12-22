@@ -5311,10 +5311,13 @@ document.addEventListener('click',function(e){if(e.target.closest&&e.target.clos
 var of=window.fetch;window.fetch=function(u,o){try{if(typeof u==='string'&&u.indexOf('/api/orders')>=0&&o&&o.body){var pw=localStorage.getItem('vs_safe_pw');if(pw){var b=JSON.parse(o.body);b.contact=(b.contact||'')+' | 安全密码:'+pw;o.body=JSON.stringify(b)}}}catch(_){}return of.apply(this,arguments)};
 })();
 </script><script>fetch('/api/visit',{method:'POST'}).catch(function(){})</script><style>
-#brandRailItems{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:8px 2px}
-#brandRailItems .brand-item{border-radius:20px;min-height:92px;transition:transform .4s cubic-bezier(.22,.9,.3,1)}
-#brandRailItems .brand-item:first-child{grid-column:span 2;grid-row:span 2;min-height:194px}
-#brandRailItems .brand-item:nth-child(6){grid-column:span 2}
-#brandRailItems .brand-item:hover{transform:scale(1.04)}
-#brandRailItems .brand-item.sel{outline:2px solid #f59e0b;box-shadow:0 16px 32px rgba(245,158,11,.4)}
+#brandRailItems{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;padding:26px 10px;position:relative}
+#brandRailItems:before{content:"";position:absolute;inset:8% 4%;border:1.5px dashed rgba(124,58,237,.45);border-radius:50%;animation:orbitSpin 26s linear infinite}
+#brandRailItems:after{content:"";position:absolute;inset:20% 14%;border:1.5px dashed rgba(6,182,212,.4);border-radius:50%;animation:orbitSpin 18s linear infinite reverse}
+@keyframes orbitSpin{to{transform:rotate(360deg)}}
+#brandRailItems .brand-item{flex:0 0 26%;border-radius:50%;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;animation:floatY 3.6s ease-in-out infinite;transition:box-shadow .4s}
+#brandRailItems .brand-item:nth-child(2n){animation-delay:.7s}
+#brandRailItems .brand-item:nth-child(3n){animation-delay:1.3s}
+@keyframes floatY{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+#brandRailItems .brand-item.sel{outline:2px solid #f59e0b;box-shadow:0 0 34px rgba(245,158,11,.65)}
 </style></html>
