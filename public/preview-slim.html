@@ -5273,10 +5273,10 @@ if(u.credential){fetch('/api/my-orders?credential='+encodeURIComponent(u.credent
 @keyframes lvGlow{0%,100%{box-shadow:0 6px 18px rgba(124,58,237,.35)}50%{box-shadow:0 6px 30px rgba(245,158,11,.65)}}
 </style>
 <style>.auth-card{background:linear-gradient(150deg,rgba(237,233,255,.97),rgba(219,234,254,.97) 55%,rgba(255,237,213,.97))!important;color:#1f2937}.auth-card .auth-note{color:#4b5563}</style><style>
-#brandRailItems{position:relative;padding-left:22px}
-#brandRailItems:before{content:"";position:absolute;left:9px;top:14px;bottom:14px;width:2px;border-radius:2px;background:linear-gradient(180deg,#a78bfa,#60a5fa,#f59e0b);opacity:.65}
-#brandRailItems .brand-item{position:relative}
-#brandRailItems .brand-item:before{content:"";position:absolute;left:-13px;top:50%;width:13px;height:2px;background:linear-gradient(90deg,#a78bfa,#60a5fa);opacity:.65}
-#brandRailItems .brand-item:after{content:"";position:absolute;left:-17px;top:calc(50% - 3px);width:6px;height:6px;border-radius:50%;background:#fff;border:2px solid #7c3aed}
-#brandRailItems .brand-item.sel:after{background:#f59e0b;border-color:#f59e0b;box-shadow:0 0 10px rgba(245,158,11,.8)}
+#brandRailItems{display:flex;flex-wrap:wrap;gap:10px 14px;position:relative;padding:18px 6px 6px}
+#brandRailItems:before{content:"";position:absolute;left:6%;right:6%;top:6px;height:2px;border-radius:2px;background:linear-gradient(90deg,#a78bfa,#60a5fa,#34d399,#f59e0b);opacity:.7}
+#brandRailItems .brand-item{position:relative;flex:1 1 28%}
+#brandRailItems .brand-item:before{content:"";position:absolute;left:50%;top:-12px;width:2px;height:12px;background:linear-gradient(180deg,#a78bfa,#60a5fa);opacity:.7}
+#brandRailItems .brand-item:after{content:"";position:absolute;left:calc(50% - 4px);top:-16px;width:6px;height:6px;border-radius:50%;background:#fff;border:2px solid #7c3aed}
+#brandRailItems .brand-item.sel:after{background:#f59e0b;border-color:#f59e0b;box-shadow:0 0 10px rgba(245,158,11,.9)}
 </style></html>
