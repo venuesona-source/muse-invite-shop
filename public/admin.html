@@ -27,7 +27,7 @@ input{padding:13px 15px;border:1px solid var(--line);border-radius:15px;backgrou
 input:focus{border-color:#7c3aed;box-shadow:0 0 0 4px rgba(124,58,237,.18)}
 .btn{padding:12px 22px;border:1px solid rgba(255,255,255,.4);border-radius:15px;background:linear-gradient(120deg,rgba(124,58,237,.88),rgba(79,70,229,.88) 45%,rgba(14,165,233,.88));color:#fff;font-weight:800;cursor:pointer;box-shadow:0 10px 24px rgba(79,70,229,.35),inset 0 1px 0 rgba(255,255,255,.45);transition:transform .15s}
 .btn:active{transform:scale(.96)}button,input{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:13px}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:13px}
 .pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:800;border:1px solid var(--line);background:var(--chip)}
 .pill.wait{background:rgba(225,29,72,.14);color:#e11d48}.pill.done{background:rgba(5,150,105,.14);color:#059669}.pill.exp{opacity:.55}
 .confirm-btn{margin-left:8px;padding:6px 12px;border-radius:10px;border:0;background:linear-gradient(120deg,#059669,#0ea5e9);color:#fff;font-weight:800;cursor:pointer;font-size:12px}.confirm-btn:disabled{opacity:.55}
@@ -89,9 +89,9 @@ td.amt{font-weight:800}
 <input id="pwd" type="password" placeholder="后台密码"> <button class="btn" type="button" id="loginBtn">登录</button>
 <p id="err"></p></div>
 <div id="panel" class="hidden">
-<div class="stats"><div class="stat glass">总单数<b id="total">0</b></div><div class="stat glass">待发货<b id="waitShip">0</b></div><div class="stat glass">总金额<b id="sum">¥0</b></div></div>
+<div class="stats"><div class="stat glass">总单数<b id="total">0</b></div><div class="stat glass">待发货<b id="waitShip">0</b></div><div class="stat glass">总金额<b id="sum">¥0</b></div><div class="stat glass">今日浏览<b id="viewsToday">0</b></div><div class="stat glass">累计浏览<b id="viewsTotal">0</b></div></div>
 <div class="tabs glass" id="tabs"><div class="thumb"></div><button type="button" class="tab on" data-view="orders">订单信息</button><button type="button" class="tab" data-view="as">售后聊天</button></div>
-<div class="view on" id="view-orders"><div class="card glass"><div class="sec-head"><h2>订单列表</h2><span class="badge">今日浏览 <b id="visitToday">-</b> · 累计 <b id="visitTotal">-</b></span><span class="badge">每10秒自动刷新</span><span class="badge">待确认 <b id="waitConfirm">0</b> 单</span><span style="flex:1"></span><button class="btn" type="button" id="refreshBtn">刷新</button></div>
+<div class="view on" id="view-orders"><div class="card glass"><div class="sec-head"><h2>订单列表</h2><span class="badge">每10秒自动刷新</span><span class="badge">待确认 <b id="waitConfirm">0</b> 单</span><span style="flex:1"></span><button class="btn" type="button" id="refreshBtn">刷新</button></div>
 <table><thead><tr><th>状态</th><th>邀请码</th><th>联系方式</th><th>订单编号</th><th>付款品类</th><th>金额</th><th>支付方式</th><th>时间</th><th>操作</th></tr></thead><tbody id="rows"></tbody></table>
 <p id="empty" class="empty">暂无订单</p></div></div>
 <div class="view" id="view-as"><div class="card glass"><div class="sec-head"><h2>售后聊天</h2><span class="badge">共 <b id="asTotal">0</b> 个会话 · 每5秒自动刷新</span></div>
@@ -120,6 +120,7 @@ async function load(){
   const st=x=>x.status!=='paid'?`<span class="pill wait">待确认</span><button type="button" class="confirm-btn" data-confirm="${esc(x.id)}">确认到账</button>`:isAcct(x)?(repliedOrders.has(x.id)?'<span class="pill done">已发货</span>':`<span class="pill wait">待发货</span><button type="button" class="deliver-btn" data-deliver="${esc(x.id)}">去聊天发货</button>`):'<span class="pill done">已支付</span>';
   rows.innerHTML=o.map(x=>`<tr><td>${st(x)}</td><td>${esc(x.inviteCode)||'—'}</td><td>${esc(x.contact)||'—'}</td><td>${esc(x.id)}</td><td>${esc(x.product?x.product+' · ':'')}${esc(x.plan)}</td><td class="amt">¥${Number(x.amount).toFixed(2)}</td><td>${esc(x.payMethod)}</td><td>${new Date(x.time).toLocaleString('zh-CN')}</td><td><button type="button" class="del-order-btn" data-del-order="${esc(x.id)}">删除</button></td></tr>`).join('');
   renderChat(asList,o);
+  try{const vr=await fetch('/api/views',{headers:{'x-admin-password':pwd}});if(vr.ok){const v=await vr.json();document.getElementById('viewsToday').textContent=v.today;document.getElementById('viewsTotal').textContent=v.total}}catch(e){}
   return true;
 }
 let convs=[],selKey='',chatDraft='',lastChatHash='';const drafts={};
@@ -222,4 +223,4 @@ document.getElementById('chatInput').addEventListener('input',e=>chatDraft=e.tar
 document.getElementById('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat()});
 async function login(){pwd=document.getElementById('pwd').value;if(await load())try{sessionStorage.setItem('adminPwd',pwd)}catch(e){}}
 document.getElementById('pwd').addEventListener('keydown',e=>{if(e.key==='Enter')login()});if(pwd)load();setInterval(()=>{if(pwd)load()},5000);
-</script><script>function loadVisits(){fetch('/api/visits').then(r=>r.json()).then(d=>{document.getElementById('visitToday').textContent=d.today;document.getElementById('visitTotal').textContent=d.total}).catch(()=>{})}loadVisits();setInterval(loadVisits,10000)</script></body></html>
+</script></body></html>
