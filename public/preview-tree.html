@@ -5287,7 +5287,14 @@ if(u.credential){fetch('/api/my-orders?credential='+encodeURIComponent(u.credent
 .lv-step.cur b{color:#7c3aed}.lv-step.cur .lv-bar{animation:lvGlow 1.8s ease-in-out infinite}
 @keyframes lvGlow{0%,100%{box-shadow:0 6px 18px rgba(124,58,237,.35)}50%{box-shadow:0 6px 30px rgba(245,158,11,.65)}}
 </style>
-<style>.auth-card{background:linear-gradient(150deg,rgba(237,233,255,.97),rgba(219,234,254,.97) 55%,rgba(255,237,213,.97))!important;color:#1f2937}.auth-card .auth-note{color:#4b5563}</style><script>
+<style>.auth-card{background:linear-gradient(150deg,rgba(237,233,255,.97),rgba(219,234,254,.97) 55%,rgba(255,237,213,.97))!important;color:#1f2937}.auth-card .auth-note{color:#4b5563}</style><style>
+#brandRailItems{display:flex;flex-wrap:wrap;gap:10px 14px;position:relative;padding:18px 6px 6px}
+#brandRailItems:before{content:"";position:absolute;left:6%;right:6%;top:6px;height:2px;border-radius:2px;background:linear-gradient(90deg,#a78bfa,#60a5fa,#34d399,#f59e0b);opacity:.7}
+#brandRailItems .brand-item{position:relative;flex:1 1 28%}
+#brandRailItems .brand-item:before{content:"";position:absolute;left:50%;top:-12px;width:2px;height:12px;background:linear-gradient(180deg,#a78bfa,#60a5fa);opacity:.7}
+#brandRailItems .brand-item:after{content:"";position:absolute;left:calc(50% - 4px);top:-16px;width:6px;height:6px;border-radius:50%;background:#fff;border:2px solid #7c3aed}
+#brandRailItems .brand-item.sel:after{background:#f59e0b;border-color:#f59e0b;box-shadow:0 0 10px rgba(245,158,11,.9)}
+</style><script>
 (function(){var G='<details id="museGuide" style="margin:14px 0;background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.7);border-radius:16px;padding:14px 16px"><summary style="font-weight:900;cursor:pointer">登录说明（必看，点开展开）</summary><div style="white-space:pre-line;line-height:1.7;margin-top:10px;font-size:14px">一、网络与浏览器要求：\n1. 代理同时开启 TUN模式 + 全局模式，使用纯净日本住宅IP 或 美国住宅IP（别看外面测IP网站显示的国家，很多线路表面美/日、底层已被标成 CN 或受限地区，建议让 AI 帮你查 IP 底层）。\n2. 先用浏览器「无痕模式」打开 muse.ai 登录；遇跳绑卡（Add card）切勿绑卡，改用电脑国内浏览器（如 QQ浏览器），不用无痕和无痕都试一下即可跳过。\n3. 若跳人脸/自拍验证，必须用自己的真实照片/本人扫脸，不用自己的照片绝对过不了！\n\n二、2FA账号登录（账号 + 密码 + 2FA密钥）：\n1. 选邮箱登录（Continue with email）填卡密“账号”点继续（别点 Google/Microsoft 快捷登录）。\n2. 提示发邮箱验证码时不用收邮件，直接点底部小字 Enter password instead，粘贴卡密里的“密码”登录。\n3. 弹出两步验证时，务必选第 1 项「身份验证器 / Authentication app（6位框）」（严禁点备用码 Backup code！）。打开 xingxuan.si/2fa（国内直连），粘贴 16 位「2FA密钥」算出 6 位数字填回即可登录！\n\n三、免2FA账号登录（验证码网址 / 密码直登）：\n1. 选邮箱登录填卡密“账号”点继续（也可直接点底部 Enter password instead 用“密码”登录）。\n2. 若需邮箱验证码，打开卡密里的「验证码网址」（国内直连，等 5~10 秒）复制 6~8 位数字填回即可登录！\n\n售后与质保：仅包首登。未按上述要求操作（含点错备用码）不在售后范围内。</div></details>';
 function add(){var t=document.body.innerText||'';var isMuse=/Muse (邀请服务|成品账号)/.test(t);
 var old=document.getElementById('museGuide');
@@ -5304,14 +5311,10 @@ document.addEventListener('click',function(e){if(e.target.closest&&e.target.clos
 var of=window.fetch;window.fetch=function(u,o){try{if(typeof u==='string'&&u.indexOf('/api/orders')>=0&&o&&o.body){var pw=localStorage.getItem('vs_safe_pw');if(pw){var b=JSON.parse(o.body);b.contact=(b.contact||'')+' | 安全密码:'+pw;o.body=JSON.stringify(b)}}}catch(_){}return of.apply(this,arguments)};
 })();
 </script><script>fetch('/api/visit',{method:'POST'}).catch(function(){})</script><style>
-#brandRailItems{display:flex;flex-wrap:wrap;gap:12px 14px;position:relative;padding:22px 6px 8px}
-#brandRailItems:before{content:"";position:absolute;left:4%;right:4%;top:8px;height:3px;border-radius:3px;background:linear-gradient(90deg,#7c3aed,#2563eb,#06b6d4,#34d399,#f59e0b);background-size:200% 100%;animation:treeFlow 4s linear infinite;box-shadow:0 0 14px rgba(124,58,237,.55)}
-@keyframes treeFlow{to{background-position:200% 0}}
-#brandRailItems .brand-item{position:relative;flex:1 1 28%;transition:transform .35s cubic-bezier(.22,.9,.3,1),box-shadow .35s}
-#brandRailItems .brand-item:hover{transform:translateY(-4px) scale(1.03)}
-#brandRailItems .brand-item:before{content:"";position:absolute;left:50%;top:-14px;width:2px;height:14px;background:linear-gradient(180deg,#7c3aed,#06b6d4)}
-#brandRailItems .brand-item:after{content:"";position:absolute;left:calc(50% - 5px);top:-20px;width:8px;height:8px;border-radius:50%;background:#fff;border:2px solid #7c3aed;animation:nodePulse 2.4s ease-in-out infinite}
-@keyframes nodePulse{0%,100%{box-shadow:0 0 0 0 rgba(124,58,237,.45)}50%{box-shadow:0 0 0 7px rgba(124,58,237,0)}}
-#brandRailItems .brand-item.sel{box-shadow:0 14px 30px rgba(245,158,11,.35)}
-#brandRailItems .brand-item.sel:after{background:#f59e0b;border-color:#f59e0b}
+#brandRailItems{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;padding:10px 4px}
+#brandRailItems .brand-item{flex:1 1 27%;border-radius:22px;transition:transform .4s cubic-bezier(.22,.9,.3,1)}
+#brandRailItems .brand-item:nth-child(3n+2){transform:translateY(14px)}
+#brandRailItems .brand-item:nth-child(3n){transform:translateY(28px)}
+#brandRailItems .brand-item:hover{transform:translateY(-6px) rotate(-1deg) scale(1.04)}
+#brandRailItems .brand-item.sel{outline:2px solid #f59e0b;box-shadow:0 16px 34px rgba(245,158,11,.4)}
 </style></html>
