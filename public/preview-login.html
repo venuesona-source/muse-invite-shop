@@ -5159,7 +5159,7 @@ if(u){label.innerHTML=u.name+' <span class="auth-new">'+(u.tier||'新用户')+'<
 pill.onclick=function(){var u=null;try{u=JSON.parse(localStorage.getItem('vs_user')||'null')}catch(e){}
 if(u){openMember(u);return}
 var m=document.createElement('div');m.className='auth-modal';
-m.innerHTML='<div class="auth-card"><h3>登录 venuesona</h3><p class="auth-note">登录后订单归到你的账号名下，方便查单和售后。不登录也能以访客身份下单。<br><b style="color:#f97316">新用户九九折 · 完成一单升级初遇会员九八折</b></p><div id="authGoogle" style="display:flex;justify-content:center"></div><p class="auth-note">微信登录需企业资质，暂未开放。</p><div style="display:flex;gap:8px;margin:10px 0"><input id="couponInput" placeholder="礼遇码（选填）" style="flex:1;padding:10px;border-radius:10px;border:1px solid rgba(124,58,237,.35)"><button class="auth-g" id="couponBtn" type="button">验证</button></div><p class="auth-note" id="couponMsg"></p><button class="auth-g" id="authClose">先以访客逛逛</button></div>';
+m.innerHTML='<div class="auth-card"><h3>登录 venuesona</h3><p class="auth-note">登录后订单归到你的账号名下，方便查单和售后。不登录也能以访客身份下单。<br><b style="color:#f97316">新用户九九折 · 完成一单升级初遇会员九八折</b></p><div id="authGoogle" style="display:flex;justify-content:center"></div><p class="auth-note">微信登录需企业资质，暂未开放。</p><button class="auth-g" id="authClose">先以访客逛逛</button></div>';
 document.body.appendChild(m);
 m.querySelector('#authClose').onclick=function(){m.remove()};
 var ci=m.querySelector('#couponInput');ci.value=localStorage.getItem('vs_coupon')||'';
@@ -5248,9 +5248,11 @@ if(u&&u.credential){fetch('/api/my-orders?credential='+encodeURIComponent(u.cred
 function openMember(u){
 var m=document.createElement('div');m.className='auth-modal';
 var tiers=[['新用户','九九折',0,26],['初遇会员','九八折',1,44],['知遇会员','九五折',10,64],['挚友会员','九三折',50,86],['同行会员','九一折',100,110]];
-m.innerHTML='<div class="auth-card lv-card"><div class="lv-head"><div class="lv-ava">'+(u.name||'V').slice(0,1).toUpperCase()+'</div><div><h3 style="margin:0">'+u.name+'</h3><p class="auth-note" id="lvInfo" style="margin:2px 0 0">正在读取订单…</p></div></div><div class="lv-prog"><i id="lvProg"></i></div><div class="lv-steps">'+tiers.map(function(t,i){return '<div class="lv-step" data-i="'+i+'"><div class="lv-bar" style="height:6px" data-h="'+t[3]+'"></div><b>'+t[0]+'</b><span>'+t[1]+'<br>'+(t[2]?t[2]+' 单':'注册')+'</span></div>'}).join('')+'</div><button class="auth-g" id="lvClose">关闭</button><button class="lv-out" id="lvOut">退出登录</button></div>';
+m.innerHTML='<div class="auth-card lv-card"><div class="lv-head"><div class="lv-ava">'+(u.name||'V').slice(0,1).toUpperCase()+'</div><div><h3 style="margin:0">'+u.name+'</h3><p class="auth-note" id="lvInfo" style="margin:2px 0 0">正在读取订单…</p></div></div><div class="lv-prog"><i id="lvProg"></i></div><div class="lv-steps">'+tiers.map(function(t,i){return '<div class="lv-step" data-i="'+i+'"><div class="lv-bar" style="height:6px" data-h="'+t[3]+'"></div><b>'+t[0]+'</b><span>'+t[1]+'<br>'+(t[2]?t[2]+' 单':'注册')+'</span></div>'}).join('')+'</div><div style="display:flex;gap:8px;margin:14px 0 4px"><input id="lvCoupon" placeholder="礼遇码（选填）" style="flex:1;padding:10px;border-radius:10px;border:1px solid rgba(124,58,237,.4);background:rgba(255,255,255,.85)"><button class="auth-g" id="lvCouponBtn" type="button">验证</button></div><p class="auth-note" id="lvCouponMsg"></p><button class="auth-g" id="lvClose">关闭</button><button class="lv-out" id="lvOut">退出登录</button></div>';
 document.body.appendChild(m);
 m.querySelector('#lvClose').onclick=function(){m.remove()};
+var ci=m.querySelector('#lvCoupon');ci.value=localStorage.getItem('vs_coupon')||'';
+m.querySelector('#lvCouponBtn').onclick=function(){fetch('/api/coupon?code='+encodeURIComponent(ci.value)).then(function(r){return r.json()}).then(function(d){if(d.ok){localStorage.setItem('vs_coupon',ci.value.trim().toUpperCase());m.querySelector('#lvCouponMsg').textContent='礼遇码有效，下单自动叠加折扣'}else{m.querySelector('#lvCouponMsg').textContent='礼遇码无效'}})};
 m.querySelector('#lvOut').onclick=function(){localStorage.removeItem('vs_user');location.reload()};
 function show(c){var idx=c>=100?4:(c>=50?3:(c>=10?2:(c>=1?1:0)));
 m.querySelector('#lvInfo').innerHTML='当前等级：<b>'+tiers[idx][0]+'</b>（'+tiers[idx][1]+'）· 已完成订单 <b>'+c+'</b> 单'+(idx<4?' · 再完成 '+(tiers[idx+1][2]-c)+' 单升 '+tiers[idx+1][0]:' · 已是最高等级');
