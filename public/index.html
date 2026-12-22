@@ -1975,6 +1975,14 @@ body{background:#f4f1ff!important}
 </div>
 </div>
 
+<style>.site-foot{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;max-width:1100px;margin:48px auto 10px;padding:34px 22px;text-align:left}.site-foot h4{margin:0 0 14px;font-size:15px}.site-foot a{display:block;color:inherit;opacity:.72;text-decoration:none;margin:10px 0;font-size:14px;cursor:pointer}.site-foot a:hover{opacity:1}@media(max-width:700px){.site-foot{grid-template-columns:1fr 1fr}}</style>
+<footer class="site-foot">
+<div><h4>商品与指南</h4><a data-foot="shop">购买产品</a><a data-foot="notice">使用指南</a><a data-foot="notice">帮助中心</a></div>
+<div><h4>订单支持</h4><a data-foot="orders">我的订单</a><a data-foot="notice">售后说明</a></div>
+<div><h4>关于平台</h4><a data-foot="notice">关于 venuesona</a><a data-foot="agent">邀请返利</a><a data-foot="agent">企业采购</a><a data-foot="notice">信任与安全</a></div>
+<div><h4>联系客服</h4><a data-foot="orders">站内售后 ↗</a><a>售后时间 08:30–18:00</a><a href="mailto:venuesona@gmail.com">客服邮箱 venuesona@gmail.com</a></div>
+</footer>
+<script>document.querySelectorAll('[data-foot]').forEach(function(a){a.onclick=function(){var b=document.querySelector('[data-menu="'+a.dataset.foot+'"]');if(b)b.click()}})</script>
 <p class="shop-foot" data-i18n="shopFoot">© 大地之子 —— Muse —— 购买前请仔细阅读商品说明及售后规则</p>
 </main>
 
