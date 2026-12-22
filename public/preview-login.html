@@ -5246,14 +5246,26 @@ if(u&&u.credential){fetch('/api/my-orders?credential='+encodeURIComponent(u.cred
 function openMember(u){
 var m=document.createElement('div');m.className='auth-modal';
 var tiers=[['新用户','九九折',0,26],['初遇会员','九八折',1,44],['知遇会员','九五折',10,64],['挚友会员','九三折',50,86],['同行会员','九一折',100,110]];
-m.innerHTML='<div class="auth-card lv-card"><h3>'+u.name+'</h3><p class="auth-note" id="lvInfo">正在读取订单…</p><div class="lv-steps">'+tiers.map(function(t,i){return '<div class="lv-step" data-i="'+i+'"><div class="lv-bar" style="height:6px" data-h="'+t[3]+'"></div><b>'+t[0]+'</b><span>'+t[1]+'<br>'+(t[2]?t[2]+' 单':'注册')+'</span></div>'}).join('')+'</div><button class="auth-g" id="lvClose">关闭</button><button class="lv-out" id="lvOut">退出登录</button></div>';
+m.innerHTML='<div class="auth-card lv-card"><div class="lv-head"><div class="lv-ava">'+(u.name||'V').slice(0,1).toUpperCase()+'</div><div><h3 style="margin:0">'+u.name+'</h3><p class="auth-note" id="lvInfo" style="margin:2px 0 0">正在读取订单…</p></div></div><div class="lv-prog"><i id="lvProg"></i></div><div class="lv-steps">'+tiers.map(function(t,i){return '<div class="lv-step" data-i="'+i+'"><div class="lv-bar" style="height:6px" data-h="'+t[3]+'"></div><b>'+t[0]+'</b><span>'+t[1]+'<br>'+(t[2]?t[2]+' 单':'注册')+'</span></div>'}).join('')+'</div><button class="auth-g" id="lvClose">关闭</button><button class="lv-out" id="lvOut">退出登录</button></div>';
 document.body.appendChild(m);
 m.querySelector('#lvClose').onclick=function(){m.remove()};
 m.querySelector('#lvOut').onclick=function(){localStorage.removeItem('vs_user');location.reload()};
 function show(c){var idx=c>=100?4:(c>=50?3:(c>=10?2:(c>=1?1:0)));
 m.querySelector('#lvInfo').innerHTML='当前等级：<b>'+tiers[idx][0]+'</b>（'+tiers[idx][1]+'）· 已完成订单 <b>'+c+'</b> 单'+(idx<4?' · 再完成 '+(tiers[idx+1][2]-c)+' 单升 '+tiers[idx+1][0]:' · 已是最高等级');
-m.querySelectorAll('.lv-step').forEach(function(el,i){setTimeout(function(){el.querySelector('.lv-bar').style.height=el.querySelector('.lv-bar').dataset.h+'px';if(i<=idx)el.classList.add('on')},i*160)})}
+var pct=idx>=4?100:Math.round(((c-tiers[idx][2])/(tiers[idx+1][2]-tiers[idx][2])*20+idx*20));setTimeout(function(){var pr=m.querySelector('#lvProg');if(pr)pr.style.width=pct+'%'},80);m.querySelectorAll('.lv-step').forEach(function(el,i){setTimeout(function(){el.querySelector('.lv-bar').style.height=el.querySelector('.lv-bar').dataset.h+'px';if(i<=idx)el.classList.add('on');if(i===idx)el.classList.add('cur')},i*160)})}
 if(u.credential){fetch('/api/my-orders?credential='+encodeURIComponent(u.credential)).then(function(r){return r.json()}).then(function(d){show((d.orders||[]).filter(function(o){return o.status==='paid'}).length)}).catch(function(){show(0)})}else show(0);
 }
 </script>
+
+<style>
+.lv-card{background:linear-gradient(150deg,rgba(196,181,253,.55),rgba(147,197,253,.45) 55%,rgba(253,186,116,.4))!important;backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.75);box-shadow:0 24px 60px rgba(124,58,237,.28);animation:lvIn .45s cubic-bezier(.2,.9,.3,1.15)}
+@keyframes lvIn{from{opacity:0;transform:translateY(26px) scale(.96)}to{opacity:1;transform:none}}
+.lv-head{display:flex;align-items:center;gap:12px;text-align:left}
+.lv-ava{width:52px;height:52px;border-radius:50%;background:conic-gradient(from 210deg,#a78bfa,#60a5fa,#fbbf24,#a78bfa);display:flex;align-items:center;justify-content:center;color:#fff;font-size:22px;font-weight:800;box-shadow:0 8px 20px rgba(124,58,237,.4);animation:lvFloat 3s ease-in-out infinite}
+@keyframes lvFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.lv-prog{height:10px;border-radius:99px;background:rgba(255,255,255,.55);overflow:hidden;margin:12px 0 4px}
+.lv-prog i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#a78bfa,#60a5fa,#f59e0b);transition:width 1.1s cubic-bezier(.2,.9,.3,1)}
+.lv-step.cur b{color:#7c3aed}.lv-step.cur .lv-bar{animation:lvGlow 1.8s ease-in-out infinite}
+@keyframes lvGlow{0%,100%{box-shadow:0 6px 18px rgba(124,58,237,.35)}50%{box-shadow:0 6px 30px rgba(245,158,11,.65)}}
+</style>
 </html>
