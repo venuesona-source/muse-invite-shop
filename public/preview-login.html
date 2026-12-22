@@ -5177,15 +5177,15 @@ var PAGES={
 '购买指南':'<h3>购买指南</h3><p class="auth-note">选商品、填信息、扫码付款，三步完成。</p><p class="auth-note">1 选择商品　2 填写邀请码/联系方式　3 微信或支付宝整额付款后点「我已支付」</p><p class="auth-note">付款前请确认金额整额支付，人工核对到账后交付。</p>',
 '售后说明':'<h3>售后说明</h3><p class="auth-note">售后时间 08:30–18:00。订单问题请在 30 分钟内提出，可用订单号或联系方式二选一查询。邀请服务基本不退款。</p>',
 '客服与联系':'<h3>客服与联系</h3><p class="auth-note">QQ客服 625383601<br>客服邮箱 venuesona@gmail.com<br>售后时间 08:30–18:00<br>提交问题时请附订单号。</p>',
-'关于 venuesona':'<h3>关于 venuesona</h3><p class="auth-note">venuesona 提供 Muse 邀请服务、成品账号及其他数字商品，真挚的服务。</p>',
-'服务须知':'<h3>服务须知</h3><p class="auth-note">购买前请仔细阅读商品说明及售后规则。数字商品交付后请及时查收。</p>',
+'交易与账号安全':'<h3>交易与账号安全</h3><p class="auth-note">支付与订单核验：整额付款后人工核对到账再交付，请保留付款凭证。</p><p class="auth-note">凭证保管：成品账号等通过站内聊天交付，请勿转发给他人。</p><p class="auth-note">账号使用规范：请按商品说明使用，异常情况及时联系售后。</p>',
+'交易与账号安全','服务须知':'<h3>服务须知</h3><p class="auth-note">购买前请仔细阅读商品说明及售后规则。数字商品交付后请及时查收。</p>',
 '隐私说明':'<h3>隐私说明</h3><p class="auth-note">详见 <a href="/privacy.html" target="_blank">隐私政策</a> 与 <a href="/terms.html" target="_blank">服务条款</a>。</p>'};
 function open(){
  var m=document.createElement('div');m.className='auth-modal';
  m.innerHTML='<div class="auth-card" style="max-width:860px;width:94vw;max-height:88vh;display:flex;flex-direction:column;text-align:left;padding:0;overflow:hidden"><div style="display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid #eee"><b>帮助中心</b><button id="hcX" style="border:0;background:none;font-size:20px;cursor:pointer">×</button></div><div style="display:flex;min-height:0;flex:1"><div id="hcNav" style="width:170px;flex:none;background:#f6f6fa;padding:14px;overflow:auto"></div><div id="hcBody" style="flex:1;padding:20px;overflow:auto"></div></div></div>';
  document.body.appendChild(m);m.querySelector('#hcX').onclick=function(){m.remove()};
  var nav=m.querySelector('#hcNav'),body=m.querySelector('#hcBody');
- var items=['购买指南','选购与使用指南','常见问题','售后说明','客服与联系','关于 venuesona','服务须知','隐私说明'];
+ var items=['购买指南','选购与使用指南','常见问题','售后说明','客服与联系','服务须知','隐私说明'];
  items.forEach(function(t){var b=document.createElement('button');b.textContent=t;b.style.cssText='display:block;width:100%;text-align:left;border:0;background:none;padding:10px;border-radius:10px;cursor:pointer;font:inherit';b.onclick=function(){show(t)};nav.appendChild(b)});
  function show(t){
   nav.querySelectorAll('button').forEach(function(b){b.style.background=b.textContent===t?'#e9e4ff':'none';b.style.fontWeight=b.textContent===t?'900':'400'});
