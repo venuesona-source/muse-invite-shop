@@ -5142,4 +5142,18 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden&&!re
 })();
 </script>
 
-</html>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+(function(){var pill=document.getElementById('authPill'),label=document.getElementById('authLabel'),st=document.getElementById('authStatusLabel');
+function render(){var u=null;try{u=JSON.parse(localStorage.getItem('vs_user')||'null')}catch(e){}
+if(u){label.innerHTML=u.name+' <span class="auth-new">新用户</span>';st.textContent='新用户'}else{label.textContent='登录';st.textContent='访客在线'}}
+pill.onclick=function(){var u=null;try{u=JSON.parse(localStorage.getItem('vs_user')||'null')}catch(e){}
+if(u){if(confirm('退出登录？')){localStorage.removeItem('vs_user');render()}return}
+var m=document.createElement('div');m.className='auth-modal';
+m.innerHTML='<div class="auth-card"><h3>登录 venuesona</h3><p class="auth-note">登录后订单归到你的账号名下，方便查单和售后。不登录也能以访客身份下单。</p><div id="authGoogle" style="display:flex;justify-content:center"></div><p class="auth-note">微信登录需企业资质，暂未开放。</p><button class="auth-g" id="authClose">先以访客逛逛</button></div>';
+document.body.appendChild(m);
+m.querySelector('#authClose').onclick=function(){m.remove()};
+google.accounts.id.initialize({client_id:'910915681869-qulfm89b9dkbgurcevjl8sjskbkabcrm.apps.googleusercontent.com',callback:function(r){var pl=JSON.parse(atob(r.credential.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));var seen=localStorage.getItem('vs_seen_'+pl.sub);localStorage.setItem('vs_user',JSON.stringify({name:pl.name||pl.email,isNew:!seen}));localStorage.setItem('vs_seen_'+pl.sub,'1');m.remove();render()}});
+google.accounts.id.renderButton(m.querySelector('#authGoogle'),{theme:'outline',size:'large',width:280,text:'signin_with'});};
+render();})();
+</script></html>
