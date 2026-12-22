@@ -196,6 +196,9 @@ return {product:'超级低价--GPT Plus 一个月成品账号【质保全程订�
 const CAPTCHA_TTL_MS=12*60*60*1000;
 function captchaToken(){const exp=Date.now()+CAPTCHA_TTL_MS;const sig=crypto.createHmac('sha256',ADMIN_PASSWORD).update(String(exp)).digest('hex');return exp+'.'+sig}
 function captchaOk(tok){const p=String(tok||'').split('.');if(p.length!==2)return false;const exp=Number(p[0]);if(!Number.isFinite(exp)||exp<Date.now())return false;const sig=crypto.createHmac('sha256',ADMIN_PASSWORD).update(p[0]).digest('hex');return safeEqual(p[1],sig)}
+
+const GOOGLE_CLIENT_ID='910915681869-qulfm89b9dkbgurcevjl8sjskbkabcrm.apps.googleusercontent.com';
+async function verifyGoogle(cred){try{if(!cred)return null;const r=await fetch('https://oauth2.googleapis.com/tokeninfo?id_token='+encodeURIComponent(cred));if(!r.ok)return null;const j=await r.json();if(j.aud!==GOOGLE_CLIENT_ID||!j.email)return null;return {email:j.email,name:j.name||'',sub:j.sub}}catch(e){return null}}
 http.createServer((req,res)=>{
   const url=new URL(req.url,'http://x');
   if(url.pathname==='/api/time'&&req.method==='GET'){return json(res,200,{ok:true,now:Date.now()})}
@@ -215,10 +218,13 @@ http.createServer((req,res)=>{
       if(existing) return json(res,200,{ok:true,order:existing,duplicated:true});
       if(!captchaOk(d.captchaToken)) return json(res,403,{error:'请先完成人机验证'});
       const payMethod=d.payMethod==='alipay'?'支付宝':'微信';
+      const gUser=await verifyGoogle(d.googleCredential);
+      const finalAmount=gUser?Math.round(priced.amount*95)/100:priced.amount;
+      const finalContact=gUser?(contact+' | 登录:'+gUser.email):contact;
       const order={
         id:/^[A-Za-z0-9_-]{4,64}$/.test(clientId)?clientId:'LD'+new Date().toISOString().slice(2,10).replace(/-/g,'')+crypto.randomBytes(3).toString('hex').toUpperCase(),
-        inviteCode,contact,product:priced.product,plan:priced.plan,amount:priced.amount,
-        status:'pending',paidAmount:priced.amount,paidAt:null,
+        inviteCode,contact:finalContact,product:priced.product,plan:priced.plan+(gUser?'（登录九五折）':''),amount:finalAmount,
+        status:'pending',paidAmount:finalAmount,paidAt:null,
         payMethod,time:new Date().toISOString()};
       await insertOrder(order);
       json(res,201,{ok:true,order});
@@ -253,6 +259,16 @@ http.createServer((req,res)=>{
       await updateOrderPaid(order);
       json(res,200,{ok:true,order});
     }catch(e){json(res,400,{error:'数据格式错误'})}});
+    return;
+  }
+  if(url.pathname==='/api/my-orders'&&req.method==='GET'){
+    verifyGoogle(url.searchParams.get('credential')).then(async g=>{
+      if(!g)return json(res,401,{error:'请先登录'});
+      let orders=[];
+      if(USE_SUPABASE){try{orders=(await supa('orders','select=*&contact=ilike.'+encodeURIComponent('*登录:'+g.email+'*')+'&order=created_at.desc&limit=50')).map(r=>mergeMirror(rowToOrder(r)))}catch(e){console.error(e.message)}}
+      if(!orders.length)orders=readOrders().filter(o=>String(o.contact).includes('登录:'+g.email));
+      json(res,200,{ok:true,email:g.email,orders});
+    });
     return;
   }
   // 客户查单：订单号或联系方式二选一
