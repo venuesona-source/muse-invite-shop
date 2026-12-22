@@ -5225,7 +5225,7 @@ document.querySelectorAll('#helpCenter,#helpCenterMenu').forEach(function(el){el
 </script>
 <script>
 (function(){function apply(){var u=null;try{u=JSON.parse(localStorage.getItem('vs_user')||'null')}catch(e){}
-document.querySelectorAll('.tag.price,.hv-card strong,.plan .p,.acct-price,.codex-price-line .price-item b').forEach(function(el){
+document.querySelectorAll('.tag.price,.hv-card strong').forEach(function(el){
  if(!el.dataset.orig)el.dataset.orig=el.innerHTML;
  if(u&&u.credential){el.innerHTML=el.dataset.orig.replace(/¥([0-9]+(?:\.[0-9]+)?)/g,function(m,n){var f=u.tier==='同行会员'?91:(u.tier==='挚友会员'?93:(u.tier==='知遇会员'?95:(u.tier==='初遇会员'?98:99)));var v=Math.round(parseFloat(n)*f)/100;return '¥'+(v%1?v.toFixed(2):v)})}
  else el.innerHTML=el.dataset.orig;
