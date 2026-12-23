@@ -11,14 +11,45 @@ const ORDER_TTL_MS=Number(process.env.ORDER_TTL_MS)||10*60*1000;
 const SUPABASE_URL=(process.env.SUPABASE_URL||'').replace(/\/+$/,'');
 const SUPABASE_KEY=process.env.SUPABASE_KEY||'';
 const USE_SUPABASE=!!(SUPABASE_URL&&SUPABASE_KEY);
-const ROOT=__dirname, PUB=path.join(ROOT,'public'), DATA=path.join(ROOT,'data','orders.json'), ASDATA=path.join(ROOT,'data','after-sales.json');
+const ROOT=__dirname, PUB=path.join(ROOT,'public'), DATA=path.join(ROOT,'data','orders.json'), ASDATA=path.join(ROOT,'data','after-sales.json'), CARDDATA=path.join(ROOT,'data','cards.json'), DELDATA=path.join(ROOT,'data','deliveries.json');
 fs.mkdirSync(path.dirname(DATA),{recursive:true});
 if(!fs.existsSync(DATA)) fs.writeFileSync(DATA,'[]');
 if(!fs.existsSync(ASDATA)) fs.writeFileSync(ASDATA,'[]');
+if(!fs.existsSync(CARDDATA)) fs.writeFileSync(CARDDATA,'[]');
+if(!fs.existsSync(DELDATA)) fs.writeFileSync(DELDATA,'[]');
 const readOrders=()=>{try{return JSON.parse(fs.readFileSync(DATA,'utf8'))}catch{return[]}};
 const saveOrders=o=>fs.writeFileSync(DATA,JSON.stringify(o,null,2));
 const readAfterSales=()=>{try{return JSON.parse(fs.readFileSync(ASDATA,'utf8'))}catch{return[]}};
 const saveAfterSales=o=>fs.writeFileSync(ASDATA,JSON.stringify(o,null,2));
+const readCards=()=>{try{return JSON.parse(fs.readFileSync(CARDDATA,'utf8'))}catch{return[]}};
+const saveCards=o=>fs.writeFileSync(CARDDATA,JSON.stringify(o,null,2));
+const readDeliveries=()=>{try{return JSON.parse(fs.readFileSync(DELDATA,'utf8'))}catch{return[]}};
+const saveDeliveries=o=>fs.writeFileSync(DELDATA,JSON.stringify(o,null,2));
+const maskCard=c=>{c=String(c||'');return c.length<=8?c.slice(0,2)+'****':c.slice(0,4)+'****'+c.slice(-4)};
+function inviteQuantity(order){const p=String(order.plan||'');if(p.includes('一次拉满'))return 30;const m=p.match(/自选\s*(\d+)\s*次/)||p.match(/^(\d+)次/);return m?Math.min(30,Math.max(1,Number(m[1]))):0}
+async function autoDeliver(order){
+  if(order.product!=='Muse 邀请服务')return null;
+  const qty=inviteQuantity(order);if(!qty)return null;
+  const deliveries=readDeliveries();let d=deliveries.find(x=>x.orderId===order.id);
+  if(d&&d.status==='已交付')return d;
+  if(!d){d={orderId:order.id,inviteCode:order.inviteCode,quantity:qty,cards:[],status:'待处理',note:'',time:new Date().toISOString()};deliveries.unshift(d)}
+  if(d.cards.length<qty){
+    const cards=readCards();const avail=cards.filter(c=>c.status==='可用');
+    const take=avail.slice(0,qty-d.cards.length);
+    take.forEach(c=>{c.status='已预占';c.orderId=order.id});
+    d.cards.push(...take.map(c=>c.code));saveCards(cards);
+  }
+  if(d.cards.length<qty){d.status='缺卡';d.note='库存不足，还差 '+(qty-d.cards.length)+' 张';saveDeliveries(deliveries);return d}
+  const api=process.env.REDEEM_API_URL||'';
+  if(!api){d.status='待兑换';d.note='已预占卡密，兑换接口未配置';saveDeliveries(deliveries);return d}
+  try{
+    const r=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({orderId:order.id,inviteCode:order.inviteCode,quantity:qty,cards:d.cards})});
+    const t=await r.text();
+    if(r.ok){d.status='已交付';d.note='兑换成功';const cards=readCards();cards.forEach(c=>{if(d.cards.includes(c.code))c.status='已使用'});saveCards(cards)}
+    else{d.status='兑换失败';d.note=('兑换站返回 '+r.status+' '+t.slice(0,120))}
+  }catch(e){d.status='兑换失败';d.note=e.message}
+  saveDeliveries(deliveries);return d;
+}
 const send=(res,code,type,body)=>{res.writeHead(code,{'Content-Type':type+';charset=utf-8','Cache-Control':'no-store'});res.end(body)};
 const json=(res,code,obj)=>send(res,code,'application/json',JSON.stringify(obj));
 const mime={'.html':'text/html','.jpg':'image/jpeg','.png':'image/png','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml'};
@@ -273,10 +304,32 @@ http.createServer((req,res)=>{
       if(!orderId) return json(res,400,{error:'缺少订单号'});
       const order=await findOrder(orderId);
       if(!order) return json(res,404,{error:'订单不存在'});
-      if(order.status==='paid') return json(res,200,{ok:true,order,duplicated:true});
+      if(order.status==='paid'){const delivery=await autoDeliver(order);return json(res,200,{ok:true,order,duplicated:true,delivery:delivery?{status:delivery.status,quantity:delivery.quantity,note:delivery.note}:null})}
       order.status='paid';order.paidAmount=order.amount;order.paidAt=new Date().toISOString();
       await updateOrderPaid(order);
-      json(res,200,{ok:true,order});
+      const delivery=await autoDeliver(order);
+      json(res,200,{ok:true,order,delivery:delivery?{status:delivery.status,quantity:delivery.quantity,note:delivery.note}:null});
+    }catch(e){json(res,400,{error:'数据格式错误'})}});
+    return;
+  }
+  if(url.pathname==='/api/cards'&&req.method==='GET'){
+    if(req.headers['x-admin-password']!==ADMIN_PASSWORD) return json(res,401,{error:'密码错误'});
+    const cards=readCards();
+    return json(res,200,{ok:true,total:cards.length,available:cards.filter(c=>c.status==='可用').length,reserved:cards.filter(c=>c.status==='已预占').length,used:cards.filter(c=>c.status==='已使用').length,deliveries:readDeliveries().slice(0,50).map(d=>({orderId:d.orderId,inviteCode:d.inviteCode,quantity:d.quantity,status:d.status,note:d.note,time:d.time,cards:d.cards.map(maskCard)}))});
+  }
+  if(url.pathname==='/api/cards/import'&&req.method==='POST'){
+    if(req.headers['x-admin-password']!==ADMIN_PASSWORD) return json(res,401,{error:'密码错误'});
+    let b='';req.on('data',c=>{b+=c;if(b.length>2e5)req.destroy()});
+    req.on('end',async()=>{try{
+      const d=JSON.parse(b||'{}');
+      const codes=String(d.codes||'').split(/[\s,，;；]+/).map(x=>x.trim()).filter(Boolean).slice(0,1000);
+      const cards=readCards();const exist=new Set(cards.map(c=>c.code));let added=0;
+      codes.forEach(code=>{if(!exist.has(code)){cards.push({code,status:'可用',orderId:'',time:new Date().toISOString()});exist.add(code);added++}});
+      saveCards(cards);
+      // 补货后重试缺卡订单
+      const orders=await listOrders();
+      for(const o of orders.filter(x=>x.status==='paid'&&x.product==='Muse 邀请服务'))await autoDeliver(o);
+      json(res,200,{ok:true,added,available:readCards().filter(c=>c.status==='可用').length});
     }catch(e){json(res,400,{error:'数据格式错误'})}});
     return;
   }
