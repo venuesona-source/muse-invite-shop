@@ -1,107 +1,95 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light dark"><title>订单后台 · 大地之子</title>
-<style>
-:root{--text:#171a2e;--muted:#5b6285;--line:rgba(255,255,255,.55);--glass:rgba(255,255,255,.42);--glass2:rgba(255,255,255,.28);--shadow:0 18px 45px rgba(79,70,229,.18);--grad:linear-gradient(120deg,#7c3aed,#4f46e5 45%,#0ea5e9);--chip:rgba(124,58,237,.12)}
-@media(prefers-color-scheme:dark){:root{--text:#f2f3ff;--muted:#aeb4d8;--line:rgba(255,255,255,.16);--glass:rgba(30,32,62,.42);--glass2:rgba(30,32,62,.28);--shadow:0 18px 45px rgba(0,0,0,.45);--chip:rgba(167,139,250,.16)}}
-*{box-sizing:border-box}
-body{margin:0;min-height:100vh;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--text);
-background:radial-gradient(900px 520px at 12% -8%,rgba(124,58,237,.42),transparent 60%),radial-gradient(820px 500px at 105% 8%,rgba(14,165,233,.38),transparent 60%),radial-gradient(700px 520px at 50% 115%,rgba(99,102,241,.35),transparent 60%),linear-gradient(160deg,#eef0ff,#e7f3ff 55%,#f3efff)}
-@media(prefers-color-scheme:dark){body{background:radial-gradient(900px 520px at 12% -8%,rgba(124,58,237,.45),transparent 60%),radial-gradient(820px 500px at 105% 8%,rgba(14,165,233,.32),transparent 60%),radial-gradient(700px 520px at 50% 115%,rgba(79,70,229,.4),transparent 60%),linear-gradient(160deg,#0b0d21,#101430 55%,#0d0f26)}}
-.glass{background:linear-gradient(145deg,var(--glass),var(--glass2));-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);border:1px solid var(--line);box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.55)}
-.wrap{max-width:920px;margin:0 auto;padding:26px 16px 52px}
-body.login-mode .wrap{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px 16px}
-body.login-mode .head{flex-direction:column;text-align:center;margin-bottom:22px}
-#login{width:min(400px,100%);text-align:center;padding:30px 26px;border-radius:30px}
-#login input{width:100%;text-align:center;margin:14px 0}
-#login .btn{width:100%}
-.head{display:flex;align-items:center;gap:13px;margin:4px 2px 18px}
-.logo{width:46px;height:46px;border-radius:15px;background:var(--grad);display:grid;place-items:center;color:#fff;font-weight:900;font-size:22px;box-shadow:0 10px 26px rgba(79,70,229,.4),inset 0 1px 0 rgba(255,255,255,.5)}
-h1{margin:0;font-size:26px;letter-spacing:.5px}
-.sub{color:var(--muted);font-size:13px;margin-top:2px}
-.card{border-radius:26px;padding:20px;margin-top:16px;overflow-x:auto}
-h2{margin:0;font-size:18px}
-.sec-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
-.badge{background:var(--chip);border:1px solid var(--line);padding:4px 11px;border-radius:999px;font-size:12px;color:var(--muted)}
-input{padding:13px 15px;border:1px solid var(--line);border-radius:15px;background:rgba(255,255,255,.35);color:var(--text);font-size:16px;width:min(320px,100%);outline:none;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-@media(prefers-color-scheme:dark){input{background:rgba(255,255,255,.07)}}
-input:focus{border-color:#7c3aed;box-shadow:0 0 0 4px rgba(124,58,237,.18)}
-.btn{padding:12px 22px;border:1px solid rgba(255,255,255,.4);border-radius:15px;background:linear-gradient(120deg,rgba(124,58,237,.88),rgba(79,70,229,.88) 45%,rgba(14,165,233,.88));color:#fff;font-weight:800;cursor:pointer;box-shadow:0 10px 24px rgba(79,70,229,.35),inset 0 1px 0 rgba(255,255,255,.45);transition:transform .15s}
-.btn:active{transform:scale(.96)}button,input{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:13px}
-.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:800;border:1px solid var(--line);background:var(--chip)}
-.pill.wait{background:rgba(225,29,72,.14);color:#e11d48}.pill.done{background:rgba(5,150,105,.14);color:#059669}.pill.exp{opacity:.55}
-.confirm-btn{margin-left:8px;padding:6px 12px;border-radius:10px;border:0;background:linear-gradient(120deg,#059669,#0ea5e9);color:#fff;font-weight:800;cursor:pointer;font-size:12px}.confirm-btn:disabled{opacity:.55}
-.deliver-btn{margin-left:8px;padding:6px 12px;border-radius:10px;border:0;background:var(--grad);color:#fff;font-weight:800;cursor:pointer;font-size:12px}
-.del-order-btn{padding:6px 12px;border-radius:10px;border:1px solid rgba(225,29,72,.35);background:rgba(225,29,72,.12);color:#e11d48;font-weight:800;cursor:pointer;font-size:12px;white-space:nowrap}.del-order-btn:disabled{opacity:.55}
-.stat{border-radius:24px;padding:20px;text-align:center;color:var(--muted);font-size:14px}
-.stat b{font-size:32px;display:block;margin-top:4px;color:var(--text);background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-table{width:100%;border-collapse:collapse;min-width:860px;margin-top:8px}
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>venuesona 工作台 · 大地之子</title><style>
+:root{--bg:#f4f4f2;--panel:#fff;--ink:#111827;--muted:#6b7280;--line:#e5e7eb;--signal:#65a30d;--signal-bg:#ecfccb;--danger:#dc2626;--danger-bg:#fee2e2;--amber:#d97706;--amber-bg:#fef3c7}
+@media(prefers-color-scheme:dark){:root{--bg:#0a0a0b;--panel:#17181c;--ink:#f4f4f5;--muted:#a1a1aa;--line:#2a2b31;--signal:#a3e635;--signal-bg:#263610;--danger:#f87171;--danger-bg:#3b1212;--amber:#fbbf24;--amber-bg:#3a2a08}}
+body[data-theme=dark]{--bg:#0a0a0b;--panel:#17181c;--ink:#f4f4f5;--muted:#a1a1aa;--line:#2a2b31;--signal:#a3e635;--signal-bg:#263610;--danger:#f87171;--danger-bg:#3b1212;--amber:#fbbf24;--amber-bg:#3a2a08}
+body[data-theme=light]{--bg:#f4f4f2;--panel:#fff;--ink:#111827;--muted:#6b7280;--line:#e5e7eb;--signal:#65a30d;--signal-bg:#ecfccb;--danger:#dc2626;--danger-bg:#fee2e2;--amber:#d97706;--amber-bg:#fef3c7}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+body:before{content:"";position:fixed;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,transparent,var(--signal),transparent);z-index:50}
+.wrap{max-width:1180px;margin:0 auto;padding:22px 16px 56px}
+body.login-mode .wrap{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.head{display:flex;align-items:center;gap:14px;margin-bottom:18px;position:sticky;top:0;background:var(--bg);padding:10px 0;z-index:20}
+.logo{width:46px;height:46px;border-radius:12px;background:#111;color:#a3e635;display:grid;place-items:center;font-weight:900;font-size:22px}
+h1{margin:0;font-size:26px;letter-spacing:-.5px}.sub{color:var(--muted);font-size:13px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;margin-top:16px;overflow-x:auto}
+#login{width:min(400px,100%);text-align:center}#login input{width:100%;text-align:center;margin:14px 0}#login .btn{width:100%}
+input,textarea{padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font-size:16px;outline:none}
+input:focus,textarea:focus{border-color:var(--signal);box-shadow:0 0 0 3px var(--signal-bg)}
+.btn{padding:11px 20px;border:0;border-radius:12px;background:#111;color:#a3e635;font-weight:800;cursor:pointer}
+.btn:active{transform:scale(.97)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;color:var(--muted);font-size:13px}
+.stat b{display:block;font-size:38px;color:var(--ink);letter-spacing:-1px;margin-top:4px}
+.sec-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}h2{margin:0;font-size:19px}
+.badge{background:var(--signal-bg);color:var(--signal);padding:4px 11px;border-radius:999px;font-size:12px;font-weight:700}
+.badge.warn{background:var(--danger-bg);color:var(--danger)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:16px;background:var(--panel);border:1px solid var(--line);padding:6px;border-radius:16px}
+.tab{border:0;background:transparent;padding:13px;font:inherit;font-weight:800;color:var(--muted);cursor:pointer;border-radius:11px}
+.tab.on{background:#111;color:#a3e635}
+.view{display:none}.view.on{display:block;animation:fade .3s}@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+table{width:100%;border-collapse:collapse;min-width:860px;margin-top:10px}
 th,td{padding:12px 9px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;font-size:14px}
-th{color:var(--muted);font-weight:700;font-size:13px}
-tbody tr{transition:background .15s}tbody tr:hover{background:rgba(124,58,237,.07)}
-td.amt{font-weight:800}
-.hidden{display:none!important}
-.empty{color:var(--muted);text-align:center;padding:20px 0 8px}
-.as-table{min-width:900px}.as-table td.issue{white-space:normal;min-width:200px;word-break:break-word}
-.reply-cell{white-space:normal;min-width:240px}
-.reply-cell .done{background:var(--chip);border:1px solid var(--line);border-radius:12px;padding:8px 11px;margin-bottom:8px;word-break:break-word}
-.reply-row{display:flex;gap:8px}.reply-row input{flex:1;min-width:0;padding:10px 12px;font-size:14px}
-.reply-row .btn{padding:10px 16px;white-space:nowrap}.reply-row .btn:disabled{opacity:.55}
-.chat{display:grid;grid-template-columns:270px 1fr;gap:14px;margin-top:8px}
-.conv-list{display:flex;flex-direction:column;gap:8px;max-height:520px;overflow-y:auto;padding-right:2px}
-.conv{padding:12px 14px;border-radius:18px;border:1px solid var(--line);background:rgba(255,255,255,.22);cursor:pointer;text-align:left;color:var(--text);font:inherit;width:100%}
-@media(prefers-color-scheme:dark){.conv{background:rgba(255,255,255,.05)}}
-.conv.on{background:linear-gradient(120deg,rgba(124,58,237,.85),rgba(79,70,229,.85) 45%,rgba(14,165,233,.85));color:#fff}
-.conv .t{font-weight:800;font-size:14px;display:flex;gap:8px;align-items:center;word-break:break-all}
-.conv .p{font-size:12px;opacity:.75;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.conv .tm{font-size:11px;opacity:.6;margin-top:2px}
-.unread{background:#e11d48;color:#fff;border-radius:999px;font-size:11px;padding:1px 8px;font-weight:800}
-.chat-main{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:20px;background:rgba(255,255,255,.16);min-height:420px;overflow:hidden}
-@media(prefers-color-scheme:dark){.chat-main{background:rgba(255,255,255,.04)}}
-.chat-head{padding:13px 16px;border-bottom:1px solid var(--line);font-weight:800;font-size:14px;word-break:break-all}
-.chat-head span{display:block;font-weight:400;color:var(--muted);font-size:12px;margin-top:2px}
-.msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px;max-height:420px}
-.msg{max-width:78%;padding:10px 14px;border-radius:18px;font-size:14px;line-height:1.55;word-break:break-word;white-space:pre-wrap}
+th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+tbody tr:hover{background:var(--signal-bg)}td.amt{font-weight:900;font-size:16px}
+.pill{padding:3px 10px;border-radius:999px;font-size:12px;font-weight:800;background:var(--signal-bg);color:var(--signal)}
+.pill.wait{background:var(--amber-bg);color:var(--amber)}
+.confirm-btn,.deliver-btn{margin-left:8px;padding:7px 13px;border-radius:10px;border:0;background:var(--signal);color:#111;font-weight:900;cursor:pointer;font-size:12px}
+.del-order-btn{padding:7px 12px;border-radius:10px;border:1px solid var(--danger);background:var(--danger-bg);color:var(--danger);font-weight:800;cursor:pointer;font-size:12px}
+.hidden{display:none!important}.empty{color:var(--muted);text-align:center;padding:22px 0}
+.health{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:12px 0}
+.ring{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:20px;background:conic-gradient(var(--signal) var(--p,0%),var(--line) 0)}
+.ring i{background:var(--panel);width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-style:normal}
+.chat{display:grid;grid-template-columns:300px 1fr;gap:14px;margin-top:12px}
+.conv-list{display:flex;flex-direction:column;gap:8px;max-height:540px;overflow-y:auto}
+.conv-wrap{position:relative}.conv{width:100%;text-align:left;padding:13px 42px 13px 14px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;font:inherit}
+.conv.on{border-color:var(--signal);background:var(--signal-bg)}
+.conv .t{font-weight:800;font-size:14px;word-break:break-all}.conv .p{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}.conv .tm{font-size:11px;color:var(--muted)}
+.unread{background:var(--danger);color:#fff;border-radius:999px;font-size:11px;padding:1px 8px;font-weight:800}
+.del{position:absolute;top:8px;right:8px;width:30px;height:30px;border-radius:9px;border:1px solid var(--line);background:var(--danger-bg);color:var(--danger);cursor:pointer}
+.chat-main{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:16px;min-height:440px;overflow:hidden;background:var(--bg)}
+.chat-head{padding:13px 16px;border-bottom:1px solid var(--line);font-weight:800;word-break:break-all}.chat-head span{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px;max-height:440px}
+.msg{max-width:78%;padding:10px 14px;border-radius:16px;font-size:14px;line-height:1.55;word-break:break-word;white-space:pre-wrap}
 .msg small{display:block;font-size:11px;opacity:.65;margin-top:4px}
-.msg.cust{align-self:flex-start;background:rgba(255,255,255,.55);border:1px solid var(--line);border-bottom-left-radius:6px}
-@media(prefers-color-scheme:dark){.msg.cust{background:rgba(255,255,255,.1)}}
-.msg.adm{align-self:flex-end;background:linear-gradient(120deg,rgba(124,58,237,.9),rgba(79,70,229,.9) 45%,rgba(14,165,233,.9));color:#fff;border-bottom-right-radius:6px}
-.chat-send{display:flex;gap:9px;padding:12px;border-top:1px solid var(--line);position:sticky;bottom:0;background:rgba(255,255,255,.35);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);z-index:2}
-.chat-send input{flex:1;min-width:0}
-@media(max-width:700px){.chat{grid-template-columns:1fr}.conv-list{flex-direction:column;overflow-y:auto;max-height:240px}.conv{min-width:0}.chat-main{min-height:340px}.msgs{max-height:46dvh}.chat-send input{font-size:16px}.chat-send .btn{flex:none;padding:12px 20px}}.conv-sel{display:flex;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}.conv-sel label{font-size:13px;font-weight:800;white-space:nowrap}.conv-sel select{flex:1;min-width:0;padding:11px 12px;border:1px solid var(--line);border-radius:13px;background:rgba(255,255,255,.4);color:var(--text);font-size:16px;outline:none}@media(prefers-color-scheme:dark){.conv-sel select{background:rgba(30,32,62,.65)}}.conv-sel select:focus{border-color:#7c3aed;box-shadow:0 0 0 4px rgba(124,58,237,.18)}
-#err{color:#e11d48;min-height:20px}
-.tabs{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:0;margin-top:16px;padding:5px;border-radius:20px}
-.tabs .thumb{pointer-events:none;position:absolute;top:5px;bottom:5px;left:5px;width:calc(50% - 5px);border-radius:15px;background:linear-gradient(120deg,rgba(124,58,237,.9),rgba(79,70,229,.9) 45%,rgba(14,165,233,.9));box-shadow:0 8px 20px rgba(79,70,229,.35),inset 0 1px 0 rgba(255,255,255,.45);transition:transform .32s cubic-bezier(.4,1.4,.4,1)}
-.tabs.as .thumb{transform:translateX(100%)}
-.tab{position:relative;z-index:1;border:0;background:transparent;padding:13px;font:inherit;font-weight:800;font-size:15px;color:var(--muted);cursor:pointer;border-radius:15px;transition:color .25s}
-.tab.on{color:#fff}
-.view{display:none}.view.on{display:block;animation:fade .3s}
-@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-.conv-wrap{position:relative}
-.conv{padding-right:42px}
-.del{position:absolute;top:8px;right:8px;width:30px;height:30px;border-radius:10px;border:1px solid var(--line);background:rgba(225,29,72,.12);color:#e11d48;cursor:pointer;font-size:14px;display:grid;place-items:center}
-.conv.on+.del{background:rgba(255,255,255,.25);color:#fff}
-@media(max-width:700px){.chat{grid-template-columns:132px 1fr;gap:9px}.conv-list{max-height:520px}.conv{padding:10px 34px 10px 10px}.conv .p{display:none}.conv .t{font-size:12px}.chat-main{min-height:420px}}
-@media(max-width:560px){.stats{grid-template-columns:1fr 1fr}.wrap{padding:18px 12px 40px}h1{font-size:22px}}
-</style></head><body class="login-mode"><div class="wrap">
-<div class="head"><div class="logo">m</div><div><h1>订单后台</h1><div class="sub">大地之子 · 真挚的服务</div></div></div>
-<div id="login" class="card glass"><p>输入后台密码（部署时设置的环境变量 ADMIN_PASSWORD）</p>
-<input id="pwd" type="password" placeholder="后台密码"> <button class="btn" type="button" id="loginBtn">登录</button>
-<p id="err"></p></div>
+.msg.cust{align-self:flex-start;background:var(--panel);border:1px solid var(--line);border-bottom-left-radius:5px}
+.msg.adm{align-self:flex-end;background:#111;color:#d9f99d;border-bottom-right-radius:5px}
+.chat-send{display:flex;gap:9px;padding:12px;border-top:1px solid var(--line)}.chat-send input{flex:1;min-width:0}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.toolbar input{flex:1;min-width:180px}
+#err{color:var(--danger);min-height:20px}
+@media(max-width:760px){.stats{grid-template-columns:1fr 1fr}.chat{grid-template-columns:1fr}.conv-list{max-height:220px}table{min-width:0}thead{display:none}tbody tr{display:block;border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:10px}td{display:block;border:0;padding:5px 4px;white-space:normal}h1{font-size:22px}.stat b{font-size:30px}}
+</style></head><body class="login-mode">
+<div class="wrap">
+<div class="head"><div class="logo">V</div><div style="flex:1"><h1>venuesona 工作台</h1><div class="sub">大地之子 · 订单 / 自动发货 / 售后</div></div><button class="btn" type="button" id="themeBtn">深浅色</button></div>
+<div id="login" class="card"><p>输入后台密码</p><input id="pwd" type="password" placeholder="后台密码"><button class="btn" type="button" id="loginBtn">进入工作台</button><p id="err"></p></div>
 <div id="panel" class="hidden">
-<div class="stats"><div class="stat glass">总单数<b id="total">0</b></div><div class="stat glass">待发货<b id="waitShip">0</b></div><div class="stat glass">总金额<b id="sum">¥0</b></div></div>
-<div class="tabs glass" id="tabs"><div class="thumb"></div><button type="button" class="tab on" data-view="orders">订单信息</button><button type="button" class="tab" data-view="as">售后聊天</button></div>
-<div class="view on" id="view-orders"><div class="card glass" id="autoShip" style="margin-bottom:14px"><div class="sec-head"><h2>自动发货 · 卡密库存</h2><span class="badge">可用 <b id="cardAvail">-</b> 张</span><span class="badge">已预占 <b id="cardReserved">-</b></span><span class="badge">已使用 <b id="cardUsed">-</b></span></div><p style="margin:8px 0;color:var(--muted,#666)">确认到账后自动预占卡密并兑换；缺卡会标红，补货后自动重试。</p><textarea id="cardImport" rows="3" style="width:100%;box-sizing:border-box" placeholder="粘贴卡密，一行一张，点导入"></textarea><button class="btn" type="button" id="cardImportBtn">导入卡密</button> <span id="cardMsg"></span><div id="deliveryList" style="margin-top:10px"></div></div>
-<div class="card glass"><div class="sec-head"><h2>订单列表</h2><span class="badge">今日浏览 <b id="visitToday">-</b> · 累计 <b id="visitTotal">-</b></span><span class="badge">每10秒自动刷新</span><span class="badge">待确认 <b id="waitConfirm">0</b> 单</span><span style="flex:1"></span><button class="btn" type="button" id="refreshBtn">刷新</button></div>
+<div class="stats">
+<div class="stat">总单数<b id="total">0</b></div>
+<div class="stat">待发货<b id="waitShip">0</b></div>
+<div class="stat">总金额<b id="sum">¥0</b></div>
+<div class="stat">今日浏览<b id="visitToday">-</b><span>累计 <span id="visitTotal">-</span></span></div>
+</div>
+<div class="tabs" id="tabs"><button type="button" class="tab on" data-view="orders">01 订单信息</button><button type="button" class="tab" data-view="as">02 售后聊天</button></div>
+<div class="view on" id="view-orders">
+<div class="card" id="autoShip">
+<div class="sec-head"><h2>自动发货 · 卡密库存</h2><span class="badge">可用 <b id="cardAvail">-</b> 张</span><span class="badge">已预占 <b id="cardReserved">-</b></span><span class="badge">已使用 <b id="cardUsed">-</b></span><span class="badge warn hidden" id="lowStock">库存不足</span></div>
+<div class="health"><div class="ring" id="healthRing"><i id="healthNum">-</i></div><div style="color:var(--muted)">确认到账后自动预占卡密并兑换；缺卡标红，补货后自动重试。导入前先预检去重。</div></div>
+<textarea id="cardImport" rows="3" style="width:100%" placeholder="粘贴卡密，一行一张"></textarea>
+<div class="toolbar"><button class="btn" type="button" id="cardImportBtn">导入卡密</button><span id="cardMsg"></span></div>
+<div id="deliveryList" style="margin-top:12px"></div>
+</div>
+<div class="card">
+<div class="sec-head"><h2>订单列表</h2><span class="badge">待确认 <b id="waitConfirm">0</b> 单</span><span class="badge">每10秒刷新</span><span style="flex:1"></span><button class="btn" type="button" id="confirmAllBtn">一键确认全部</button><button class="btn" type="button" id="refreshBtn">刷新</button></div>
+<div class="toolbar"><input id="orderSearch" placeholder="搜索订单号 / 邀请码 / 联系方式（按 / 聚焦）"></div>
 <table><thead><tr><th>状态</th><th>邀请码</th><th>联系方式</th><th>订单编号</th><th>付款品类</th><th>金额</th><th>支付方式</th><th>时间</th><th>操作</th></tr></thead><tbody id="rows"></tbody></table>
-<p id="empty" class="empty">暂无订单</p></div></div>
-<div class="view" id="view-as"><div class="card glass"><div class="sec-head"><h2>售后聊天</h2><span class="badge">共 <b id="asTotal">0</b> 个会话 · 每5秒自动刷新</span></div>
+<p id="empty" class="empty">暂无订单</p>
+</div></div>
+<div class="view" id="view-as"><div class="card">
+<div class="sec-head"><h2>售后聊天</h2><span class="badge">共 <b id="asTotal">0</b> 个会话</span></div>
 <div class="chat"><div class="conv-list" id="convList"></div>
 <div class="chat-main"><div class="chat-head" id="chatHead">选择左侧会话<span>客户消息会实时出现在这里</span></div>
 <div class="msgs" id="msgs"><p class="empty">暂无售后消息</p></div>
 <div class="chat-send"><input id="chatInput" placeholder="回复客户（发货填：账号邮箱 + 安全码）" autocomplete="off" enterkeyhint="send"><button class="btn" type="button" id="chatSendBtn">发送</button></div>
-</div></div></div></div></div>
-</div>
+</div></div></div></div>
+</div></div>
 <script>
 let pwd='';try{pwd=sessionStorage.getItem('adminPwd')||''}catch(e){}
 async function load(){
@@ -223,8 +211,32 @@ document.getElementById('chatInput').addEventListener('input',e=>chatDraft=e.tar
 document.getElementById('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat()});
 async function login(){pwd=document.getElementById('pwd').value;if(await load())try{sessionStorage.setItem('adminPwd',pwd)}catch(e){}}
 document.getElementById('pwd').addEventListener('keydown',e=>{if(e.key==='Enter')login()});if(pwd)load();setInterval(()=>{if(pwd)load()},5000);
-</script><script>function loadVisits(){fetch('/api/visits').then(r=>r.json()).then(d=>{document.getElementById('visitToday').textContent=d.today;document.getElementById('visitTotal').textContent=d.total}).catch(()=>{})}loadVisits();setInterval(loadVisits,10000)</script><script>
+</script>
+<script>function loadVisits(){fetch('/api/visits').then(r=>r.json()).then(d=>{document.getElementById('visitToday').textContent=d.today;document.getElementById('visitTotal').textContent=d.total}).catch(()=>{})}loadVisits();setInterval(loadVisits,10000)</script>
+<script>
 async function loadCards(){try{const r=await fetch('/api/cards',{headers:{'x-admin-password':pwd}});if(!r.ok)return;const d=await r.json();cardAvail.textContent=d.available;cardReserved.textContent=d.reserved;cardUsed.textContent=d.used;deliveryList.innerHTML=(d.deliveries||[]).map(x=>'<div style="padding:6px 0;border-top:1px solid rgba(128,128,128,.25)">'+esc2(x.orderId)+' · '+esc2(x.inviteCode)+' · '+x.quantity+'次 · <b>'+esc2(x.status)+'</b> '+esc2(x.note||'')+'</div>').join('')||'<p class="empty">暂无发货记录</p>'}catch(e){}}
 setInterval(()=>{if(pwd)loadCards()},10000);
 document.addEventListener('click',async e=>{if(e.target.id==='cardImportBtn'){const codes=cardImport.value.trim();if(!codes)return;cardMsg.textContent='导入中';const r=await fetch('/api/cards/import',{method:'POST',headers:{'Content-Type':'application/json','x-admin-password':pwd},body:JSON.stringify({codes})});const d=await r.json();cardMsg.textContent=r.ok?('已导入 '+d.added+' 张，可用 '+d.available+' 张'):(d.error||'导入失败');if(r.ok){cardImport.value='';loadCards()}}});
-</script></body></html>
+</script>
+<script>
+document.getElementById('themeBtn').onclick=()=>{const d=document.body.dataset.theme==='dark';document.body.dataset.theme=d?'light':'dark';try{localStorage.setItem('adminTheme',document.body.dataset.theme)}catch(e){}};
+try{const t=localStorage.getItem('adminTheme');if(t)document.body.dataset.theme=t}catch(e){}
+document.addEventListener('keydown',e=>{if(e.key==='/'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();document.getElementById('orderSearch').focus()}});
+document.getElementById('orderSearch').addEventListener('input',e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('#rows tr').forEach(tr=>tr.style.display=tr.textContent.toLowerCase().includes(q)?'':'none')});
+new MutationObserver(()=>{const q=document.getElementById('orderSearch').value.toLowerCase();if(q)document.querySelectorAll('#rows tr').forEach(tr=>tr.style.display=tr.textContent.toLowerCase().includes(q)?'':'none')}).observe(document.getElementById('rows'),{childList:true});
+document.getElementById('confirmAllBtn').onclick=async()=>{
+  const btns=[...document.querySelectorAll('[data-confirm]')];
+  if(!btns.length){alert('没有待确认订单');return}
+  if(!confirm('确认全部 '+btns.length+' 单已到账？'))return;
+  for(const b of btns){try{await fetch('/api/orders/confirm',{method:'POST',headers:{'Content-Type':'application/json','x-admin-password':pwd},body:JSON.stringify({orderId:b.dataset.confirm})})}catch(e){}}
+  await load();if(typeof loadCards==='function')loadCards();
+};
+document.getElementById('cardImport').addEventListener('input',e=>{
+  const codes=e.target.value.split(/[\s,，;；]+/).filter(Boolean);
+  const uniq=new Set(codes);
+  document.getElementById('cardImportBtn').textContent=codes.length?('导入 '+uniq.size+' 张'+(codes.length>uniq.size?'（去重 '+(codes.length-uniq.size)+'）':'')):'导入卡密';
+});
+async function health(){try{if(!pwd)return;const r=await fetch('/api/cards',{headers:{'x-admin-password':pwd}});if(!r.ok)return;const d=await r.json();const p=d.total?Math.round(d.available/d.total*100):0;const ring=document.getElementById('healthRing');ring.style.setProperty('--p',p+'%');document.getElementById('healthNum').textContent=d.available;document.getElementById('lowStock').classList.toggle('hidden',d.available>=10)}catch(e){}}
+setInterval(health,10000);setTimeout(health,1500);
+</script>
+</body></html>
