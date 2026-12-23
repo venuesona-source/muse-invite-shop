@@ -47,8 +47,20 @@ const rowToAfter=r=>({id:r.id,orderId:r.order_id||'',contact:r.contact||'',issue
 // 人工确认：pending 订单不自动过期作废（旧 expired 单也可由后台手动确认到账）
 async function expireStale(orders){return orders}
 async function listOrders(){
-  if(USE_SUPABASE){try{return expireStale((await supa('orders','select=*&order=created_at.desc&limit=500')).map(r=>mergeMirror(rowToOrder(r))))}catch(e){console.error(e.message)}}
-  return expireStale(readOrders());
+  const local=readOrders().filter(o=>!String(o.id).startsWith('__views_'));
+  if(USE_SUPABASE){try{
+    const cloud=(await supa('orders','select=*&order=created_at.desc&limit=500')).map(r=>mergeMirror(rowToOrder(r)));
+    const ids=new Set(cloud.map(o=>o.id));
+    const localOnly=local.filter(o=>!ids.has(o.id));
+    for(const o of localOnly){
+      let ok=false;
+      try{await supa('orders','',{method:'POST',body:orderToRow(o)});ok=true}catch(e){console.error('补写云端失败 '+o.id,e.message)}
+      if(!ok)try{await supa('orders','',{method:'POST',body:orderToBaseRow(o)});ok=true}catch(e){console.error('补写云端失败 '+o.id,e.message)}
+      o.cloudSync=ok?'已补写云端':'云端写入失败-仅本地';
+    }
+    return expireStale([...localOnly,...cloud]);
+  }catch(e){console.error(e.message)}}
+  return expireStale(local);
 }
 async function findOrder(id){
   if(USE_SUPABASE){try{const rows=await supa('orders','select=*&id=eq.'+encodeURIComponent(id)+'&limit=1');if(rows.length)return (await expireStale([mergeMirror(rowToOrder(rows[0]))]))[0]}catch(e){console.error(e.message)}}
@@ -58,9 +70,9 @@ async function findOrder(id){
 async function insertOrder(order){
   mirrorOrder(order);
   if(USE_SUPABASE){
-    try{await supa('orders','',{method:'POST',body:orderToRow(order)});return}catch(e){console.error(e.message)}
-    // 缺支付列时退回基础列写入，支付字段靠本地镜像
-    try{await supa('orders','',{method:'POST',body:orderToBaseRow(order)});return}catch(e){console.error(e.message)}
+    try{await supa('orders','',{method:'POST',body:orderToRow(order)});order.cloudSync='已写云端';mirrorOrder(order);return}catch(e){console.error('写云端失败 '+order.id,e.message)}
+    try{await supa('orders','',{method:'POST',body:orderToBaseRow(order)});order.cloudSync='已写云端';mirrorOrder(order);return}catch(e){console.error('写云端失败 '+order.id,e.message)}
+    order.cloudSync='云端写入失败-仅本地';mirrorOrder(order);
   }
 }
 async function updateOrderPaid(order){
