@@ -29,6 +29,7 @@ const maskCard=c=>{c=String(c||'');return c.length<=8?c.slice(0,2)+'****':c.slic
 function inviteQuantity(order){const p=String(order.plan||'');if(p.includes('一次拉满'))return 30;const m=p.match(/自选\s*(\d+)\s*次/)||p.match(/^(\d+)次/);return m?Math.min(30,Math.max(1,Number(m[1]))):0}
 async function autoDeliver(order){
   if(order.product!=='Muse 邀请服务')return null;
+  await pullCardState();
   const qty=inviteQuantity(order);if(!qty)return null;
   const deliveries=readDeliveries();let d=deliveries.find(x=>x.orderId===order.id);
   if(d&&d.status==='已交付')return d;
@@ -58,7 +59,7 @@ async function autoDeliver(order){
     saveCards(cards);
     if(need<=0){d.status='已交付';d.note='兑换成功'}else{d.status='兑换失败';d.note='卡密余额不足，还差 '+need+' 次'}
   }catch(e){d.status='兑换失败';d.note=e.message}
-  saveDeliveries(deliveries);return d;
+  saveDeliveries(deliveries);await pushCardState();return d;
 }
 const send=(res,code,type,body)=>{res.writeHead(code,{'Content-Type':type+';charset=utf-8','Cache-Control':'no-store'});res.end(body)};
 const json=(res,code,obj)=>send(res,code,'application/json',JSON.stringify(obj));
@@ -83,6 +84,27 @@ function mergeMirror(order){if(!order)return order;const m=readOrders().find(o=>
 // after_sales.id 是 bigint 自增、时间列 created_at 由数据库生成，都不要传
 const afterToRow=a=>{const r={order_id:a.orderId,contact:a.contact,issue:a.issue};if(a.reply)r.reply=a.reply;return r};
 const rowToAfter=r=>({id:r.id,orderId:r.order_id||'',contact:r.contact||'',issue:r.issue||'',reply:r.reply||'',time:r.time||r.created_at});
+// 卡密库存云端持久化：状态存 after_sales 特殊行，重启自动恢复
+async function pullCardState(){
+  if(!USE_SUPABASE)return;
+  try{
+    const rows=await supa('after_sales','select=*&order_id=eq.__cards_state__&order=created_at.desc&limit=1');
+    if(rows.length&&rows[0].issue){
+      const st=JSON.parse(rows[0].issue);
+      if(Array.isArray(st.cards))saveCards(st.cards);
+      if(Array.isArray(st.deliveries))saveDeliveries(st.deliveries);
+    }
+  }catch(e){console.error('拉取卡密状态失败',e.message)}
+}
+async function pushCardState(){
+  if(!USE_SUPABASE)return;
+  try{
+    const body={order_id:'__cards_state__',contact:'__system__',issue:JSON.stringify({cards:readCards(),deliveries:readDeliveries()})};
+    const rows=await supa('after_sales','select=id&order_id=eq.__cards_state__&limit=1');
+    if(rows.length)await supa('after_sales','id=eq.'+rows[0].id,{method:'PATCH',body});
+    else await supa('after_sales','',{method:'POST',body});
+  }catch(e){console.error('保存卡密状态失败',e.message)}
+}
 
 // ---- 存储层：Supabase 优先，失败/未配置回退本地 JSON ----
 // 人工确认：pending 订单不自动过期作废（旧 expired 单也可由后台手动确认到账）
@@ -139,7 +161,7 @@ async function lookupOrders(orderId,contact){
   return expireStale(readOrders().filter(o=>orderId?o.id===orderId:o.contact===contact).slice(0,20));
 }
 async function listAfterSales(){
-  if(USE_SUPABASE){try{return (await supa('after_sales','select=*&order=created_at.asc&limit=500')).map(rowToAfter)}catch(e){console.error(e.message)}}
+  if(USE_SUPABASE){try{return (await supa('after_sales','select=*&order=created_at.asc&limit=500')).filter(r=>r.order_id!=='__cards_state__').map(rowToAfter)}catch(e){console.error(e.message)}}
   return readAfterSales();
 }
 async function insertAfterSales(item){
@@ -254,7 +276,7 @@ const GOOGLE_CLIENT_ID='910915681869-qulfm89b9dkbgurcevjl8sjskbkabcrm.apps.googl
 async function verifyGoogle(cred){try{if(!cred)return null;const r=await fetch('https://oauth2.googleapis.com/tokeninfo?id_token='+encodeURIComponent(cred));if(!r.ok)return null;const j=await r.json();if(j.aud!==GOOGLE_CLIENT_ID||!j.email)return null;return {email:j.email,name:j.name||'',sub:j.sub}}catch(e){return null}}
 function couponRate(code){try{const m=JSON.parse(process.env.COUPON_CODES||'{}');const r=Number(m[String(code||'').trim().toUpperCase()]);return r>0&&r<1?r:null}catch(e){return null}}
 const VISITS={total:0,days:{}};
-http.createServer((req,res)=>{
+http.createServer(async(req,res)=>{
   const url=new URL(req.url,'http://x');
   if(url.pathname==='/api/coupon'&&req.method==='GET'){const r=couponRate(url.searchParams.get('code'));return json(res,200,{ok:!!r,rate:r})}
   if(url.pathname==='/api/visit'&&req.method==='POST'){const d=new Date(Date.now()+8*3600e3).toISOString().slice(0,10);VISITS.total++;VISITS.days[d]=(VISITS.days[d]||0)+1;return json(res,200,{ok:true})}
@@ -324,6 +346,7 @@ http.createServer((req,res)=>{
   }
   if(url.pathname==='/api/cards'&&req.method==='GET'){
     if(req.headers['x-admin-password']!==ADMIN_PASSWORD) return json(res,401,{error:'密码错误'});
+    await pullCardState();
     const cards=readCards();
     return json(res,200,{ok:true,total:cards.length,available:cards.filter(c=>c.status==='可用').length,reserved:cards.filter(c=>c.status==='已预占').length,used:cards.filter(c=>c.status==='已使用').length,deliveries:readDeliveries().slice(0,50).map(d=>({orderId:d.orderId,inviteCode:d.inviteCode,quantity:d.quantity,status:d.status,note:d.note,time:d.time,cards:d.cards.map(maskCard)}))});
   }
@@ -333,9 +356,10 @@ http.createServer((req,res)=>{
     req.on('end',async()=>{try{
       const d=JSON.parse(b||'{}');
       const codes=String(d.codes||'').split(/[\s,，;；]+/).map(x=>x.trim()).filter(Boolean).slice(0,1000);
+      await pullCardState();
       const cards=readCards();const exist=new Set(cards.map(c=>c.code));let added=0;
       codes.forEach(code=>{if(!exist.has(code)){cards.push({code,status:'可用',orderId:'',time:new Date().toISOString()});exist.add(code);added++}});
-      saveCards(cards);
+      saveCards(cards);await pushCardState();
       // 补货后重试缺卡订单
       const orders=await listOrders();
       for(const o of orders.filter(x=>x.status==='paid'&&x.product==='Muse 邀请服务'))await autoDeliver(o);
