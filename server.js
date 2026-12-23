@@ -40,13 +40,23 @@ async function autoDeliver(order){
     d.cards.push(...take.map(c=>c.code));saveCards(cards);
   }
   if(d.cards.length<qty){d.status='缺卡';d.note='库存不足，还差 '+(qty-d.cards.length)+' 张';saveDeliveries(deliveries);return d}
-  const api=process.env.REDEEM_API_URL||'';
-  if(!api){d.status='待兑换';d.note='已预占卡密，兑换接口未配置';saveDeliveries(deliveries);return d}
   try{
-    const r=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({orderId:order.id,inviteCode:order.inviteCode,quantity:qty,cards:d.cards})});
-    const t=await r.text();
-    if(r.ok){d.status='已交付';d.note='兑换成功';const cards=readCards();cards.forEach(c=>{if(d.cards.includes(c.code))c.status='已使用'});saveCards(cards)}
-    else{d.status='兑换失败';d.note=('兑换站返回 '+r.status+' '+t.slice(0,120))}
+    let need=qty;const usedCards=[];
+    for(const code of d.cards){
+      if(need<=0)break;
+      const lr=await fetch('https://muse.shook888.com/api/card/lookup',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({card_code:code})});
+      const ld=await lr.json().catch(()=>({}));
+      const remain=Number(ld.card&&ld.card.remaining_quantity||0);
+      if(!lr.ok||remain<=0)continue;
+      const q=Math.min(need,remain);
+      const r=await fetch('https://muse.shook888.com/api/redeem',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({card_code:code,invite_code:order.inviteCode,quantity:q})});
+      const rd=await r.json().catch(()=>({}));
+      if(r.ok){need-=q;usedCards.push(code)}else{d.status='兑换失败';d.note=String(rd.message||rd.error||('兑换站返回 '+r.status)).slice(0,120);saveDeliveries(deliveries);return d}
+    }
+    const cards=readCards();
+    cards.forEach(c=>{if(usedCards.includes(c.code))c.status='已使用';else if(d.cards.includes(c.code)&&c.status==='已预占'){c.status='可用';c.orderId=''}});
+    saveCards(cards);
+    if(need<=0){d.status='已交付';d.note='兑换成功'}else{d.status='兑换失败';d.note='卡密余额不足，还差 '+need+' 次'}
   }catch(e){d.status='兑换失败';d.note=e.message}
   saveDeliveries(deliveries);return d;
 }
