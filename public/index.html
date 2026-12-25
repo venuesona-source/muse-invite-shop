@@ -363,7 +363,7 @@ header .head-login{padding:7px 13px}
 </div>
 <section class="featured" id="featured">
 <div class="feat-track" id="featTrack">
-<button class="feat" data-idx="0"><span class="fl">精选 · 主推</span><h3>Muse 邀请服务</h3><p>一次拉满 / 3 次 / 自选次数，确认到账后全自动发货</p><div class="fp">¥1 <small>起 · 一次拉满 ¥15</small></div><span class="fmember" data-base="1" data-qi="1"></span><span class="fbtn">查看详情</span></button>
+<button class="feat" data-idx="0"><span class="fl">精选 · 主推</span><span class="fl" id="featStock" hidden> · 补货中 · 站内聊天预留</span><h3>Muse 邀请服务</h3><p>一次拉满 / 3 次 / 自选次数，确认到账后全自动发货</p><div class="fp">¥1 <small>起 · 一次拉满 ¥15</small></div><span class="fmember" data-base="1" data-qi="1"></span><span class="fbtn">查看详情</span></button>
 <button class="feat alt" data-idx="1"><span class="fl">精选 · 成品号</span><h3>Muse 成品账号</h3><p>协商老号 · 300 亿额度 · 包售后，拿到就能用</p><div class="fp">¥40</div><span class="fmember" data-base="40"></span><span class="fbtn">查看详情</span></button>
 <button class="feat" data-idx="5"><span class="fl">精选 · 官方直充</span><h3>GPT Plus 月卡</h3><p>官方直充 · 质保 30 天订阅，充自己账号</p><div class="fp">¥124.99 <small>起</small></div><span class="fmember" data-base="124.99" data-qi="1"></span><span class="fbtn">查看详情</span></button>
 <button class="feat alt" data-idx="17"><span class="fl">精选 · 代开通</span><h3>Gemini Pro 代开通</h3><p>1 个月含 5TB，卡密兑换不用给谷歌密码</p><div class="fp">¥129 <small>起</small></div><span class="fmember" data-base="129" data-qi="1"></span><span class="fbtn">查看详情</span></button>
@@ -520,7 +520,7 @@ function openItem(idx){
   '<div class="sheet-info"><div><span>会员优惠</span><b>'+
    (member.rate===1?"登录后新用户 9.9 折起":member.name+" "+tierLabel(member))+
    '</b></div><div><span>发货方式</span><b>'+ship+'</b></div><div><span>客服在线</span><b>每天 09:00–次日 02:00</b></div><div><span>售后</span><b>按商品说明质保</b></div></div></div>'+
-  '<div class="sheet-foot"><span class="price" id="sheetPrice">'+sheetPrice()+'</span><button class="ask" id="askBtn">站内聊天</button><button class="buy" id="buyBtn">立即购买</button></div>');
+  '<div class="sheet-foot"><span class="price" id="sheetPrice">'+sheetPrice()+'</span><button class="ask" id="askBtn">站内聊天</button><button class="buy" id="buyBtn">'+((typeof stockAvail!=="undefined"&&stockAvail===0&&i.title.indexOf("Muse 邀请服务")>-1)?"补货中 · 站内聊天预留":"立即购买")+'</button></div>');
  document.getElementById("sheetX").onclick=closeSheet;
  document.getElementById("askBtn").onclick=function(){openChat(i)};
  var chatDeliveryBtn=document.getElementById("chatDeliveryBtn");
@@ -779,7 +779,7 @@ else{
 var stockAvail=null;
 fetch("/api/stock").then(function(r){return r.json()}).then(function(d){
  stockAvail=d.available;
- if(stockAvail===0){ITEMS[0].stock="补货中";if(typeof render==="function")render()}
+ var fs=document.getElementById("featStock");if(fs)fs.hidden=stockAvail!==0; var bb=document.getElementById("buyBtn");if(bb&&typeof sheetItem!=="undefined"&&sheetItem&&sheetItem.title.indexOf("Muse 邀请服务")>-1)bb.textContent=stockAvail===0?"补货中 · 站内聊天预留":"立即购买"; if(stockAvail===0){ITEMS[0].stock="补货中";if(typeof render==="function")render()}
 }).catch(function(){});
 /* ---- Google 登录 ---- */
 function applyUser(u){
