@@ -328,7 +328,7 @@ async function matchPayment(channel,amount,when){
   return null;
 }
 // 服务端定价，前端改不了金额
-const CATALOG_PLANS={"Muse 成品账号 | 10亿额度": {"10亿额度账号": 10}, "精品1卡1绑五席位team母号｜可拉4个+母号一共五个1xteam | 成品号2fa格式 | 质保一小时首登": {"五席位team母号": 80}, "MUSE 10亿 成品号 12.22注册 看清商品详情介意的勿拍不然不退款": {"10亿成品号": 8}};
+const CATALOG_PLANS={"Muse 10亿成品号": {"10亿成品号": 10}, "精品1卡1绑五席位team母号｜可拉4个+母号一共五个1xteam | 成品号2fa格式 | 质保一小时首登": {"五席位team母号": 80}, "MUSE 10亿 成品号 12.22注册 看清商品详情介意的勿拍不然不退款": {"10亿成品号": 8}};
 function priceOf(d){
 const catPlans=CATALOG_PLANS[String(d.product||'')];
 if(catPlans){const plan=Object.prototype.hasOwnProperty.call(catPlans,d.plan)?d.plan:Object.keys(catPlans)[0];return {product:String(d.product),plan,amount:catPlans[plan]};}
@@ -417,6 +417,7 @@ http.createServer(async(req,res)=>{
     }catch(e){json(res,400,{error:'数据格式错误'})}});
     return;
   }
+  if(url.pathname==='/api/stock'&&req.method==='GET'){const cards=readCards();return json(res,200,{ok:true,available:cards.filter(c=>c.status==='可用').length});}
   if(url.pathname==='/api/cards'&&req.method==='GET'){
     if(req.headers['x-admin-password']!==ADMIN_PASSWORD) return json(res,401,{error:'密码错误'});
     await pullCardState();
