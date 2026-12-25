@@ -38,11 +38,11 @@ h1{font-size:22px;letter-spacing:.02em}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;cursor:pointer;box-shadow:var(--shadow);text-align:left;font:inherit;color:inherit;width:100%}
 .card:hover{border-color:var(--accent)}
 .card:focus-visible,.chip:focus-visible,.sort button:focus-visible,.buy:focus-visible,.plan:focus-visible,.nav button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.meta{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+.meta{flex-wrap:wrap;display:flex;align-items:center;gap:8px;margin-bottom:9px}
 .cat{font-size:11.5px;color:var(--accent);background:var(--accent-soft);border-radius:6px;padding:2px 8px;font-weight:600}
 .hot{font-size:11.5px;color:var(--accent);background:var(--accent-soft);border-radius:6px;padding:2px 8px;font-weight:600}
 
-.stock{margin-left:auto;font-size:12px;color:var(--sub);display:flex;align-items:center;gap:5px;white-space:nowrap}
+.stock{margin-left:auto;font-size:12px;font-weight:700;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:3px 8px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .dot{width:7px;height:7px;border-radius:50%;background:#94a3b8}
 .dot.ok{background:var(--accent)}.dot.low{background:#d97706}.dot.pre{background:#8fa3bd}
 .t{font-size:15.5px;font-weight:600;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -115,7 +115,7 @@ footer{margin-top:28px;color:var(--sub);font-size:12.5px;line-height:1.9;text-al
 .desc{display:none}
 .detail-btn{display:none}
 .price{font-size:15.5px}
-.stock{font-size:0;gap:0}
+.stock{font-size:11px;gap:4px}
 .featured{grid-template-columns:1fr;gap:10px}
 .feat{padding:16px}.feat h3{font-size:17px}.feat .fp{font-size:21px;margin-top:10px}
 .catbtn{padding:0 13px}
@@ -779,7 +779,7 @@ else{
 var stockAvail=null;
 fetch("/api/stock").then(function(r){return r.json()}).then(function(d){
  stockAvail=d.available;
- (d.items||[]).forEach(function(si){var it=ITEMS.filter(function(x){return x.title===si.title})[0];if(!it)return;it.stock=si.type==="card"?("卡密 "+si.qty+" 张 · "+si.status):si.status});
+ (d.items||[]).forEach(function(si){var it=ITEMS.filter(function(x){return x.title===si.title})[0];if(!it)return;it.stock=si.type==="card"?("卡密 "+si.qty+" 张 · "+si.status):("库存 "+si.qty+" · "+si.status)});
  var fs=document.getElementById("featStock");if(fs){fs.hidden=!(stockAvail<30);fs.textContent=stockAvail===0?" · 补货中 · 站内聊天预留":" · 库存紧张 · 剩 "+stockAvail+" 张"}
  var bb=document.getElementById("buyBtn");if(bb&&typeof sheetItem!=="undefined"&&sheetItem)bb.textContent=(sheetItem.stock&&sheetItem.stock.indexOf("补货中")>-1)?"补货中 · 站内聊天预留":"立即购买";
  if(typeof render==="function")render();
