@@ -5604,14 +5604,14 @@ function init(){
   if(list&&!document.getElementById('toolbar52')){
     var tb=el('<div class="toolbar52" id="toolbar52"><button type="button" id="catDrawerBtn">☰ 分类</button><select id="sort52" aria-label="排序"><option value="default">默认排序</option><option value="asc">价格 ↑</option><option value="desc">价格 ↓</option></select><span id="count52" style="color:var(--muted);font-weight:700"></span></div>');
     list.parentNode.insertBefore(tb,list);
-    var orig=[].slice.call(list.children);
+    var orig=[].slice.call(list.querySelectorAll('.product'));
     tb.querySelector('#sort52').onchange=function(){
-      var v=this.value,items=[].slice.call(list.children);
+      var v=this.value,items=[].slice.call(list.querySelectorAll('.product'));
       if(v==='default')items=orig.slice();
       else items.sort(function(a,b){return v==='asc'?priceOfCard(a)-priceOfCard(b):priceOfCard(b)-priceOfCard(a)});
-      items.forEach(function(x){list.appendChild(x)});
+      items.forEach(function(x){list.appendChild(x)});['comingSoon','noResult'].forEach(function(id){var e=document.getElementById(id);if(e)list.appendChild(e)});
     };
-    function updCount(){var n=[].slice.call(list.children).filter(function(x){return x.style.display!=='none'}).length;var c=document.getElementById('count52');if(c)c.textContent=n+' 件商品'}
+    function updCount(){var n=[].slice.call(list.querySelectorAll('.product')).filter(function(x){return x.style.display!=='none'}).length;var c=document.getElementById('count52');if(c)c.textContent=n+' 件商品'}
     setInterval(updCount,800);updCount();
     /* 骨架屏 */
     var sk=el('<div class="skel" id="skel52"><i></i><i></i><i></i></div>');
