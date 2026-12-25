@@ -1,20 +1,20 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>venuesona 工作台 · 大地之子</title><style>
-:root{--bg:#f4f4f2;--panel:#fff;--ink:#111827;--muted:#6b7280;--line:#e5e7eb;--signal:#65a30d;--signal-bg:#ecfccb;--danger:#dc2626;--danger-bg:#fee2e2;--amber:#d97706;--amber-bg:#fef3c7}
-@media(prefers-color-scheme:dark){:root{--bg:#0a0a0b;--panel:#17181c;--ink:#f4f4f5;--muted:#a1a1aa;--line:#2a2b31;--signal:#a3e635;--signal-bg:#263610;--danger:#f87171;--danger-bg:#3b1212;--amber:#fbbf24;--amber-bg:#3a2a08}}
-body[data-theme=dark]{--bg:#0a0a0b;--panel:#17181c;--ink:#f4f4f5;--muted:#a1a1aa;--line:#2a2b31;--signal:#a3e635;--signal-bg:#263610;--danger:#f87171;--danger-bg:#3b1212;--amber:#fbbf24;--amber-bg:#3a2a08}
-body[data-theme=light]{--bg:#f4f4f2;--panel:#fff;--ink:#111827;--muted:#6b7280;--line:#e5e7eb;--signal:#65a30d;--signal-bg:#ecfccb;--danger:#dc2626;--danger-bg:#fee2e2;--amber:#d97706;--amber-bg:#fef3c7}
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>大地之子 · 商店后台</title><style>
+:root{--bg:#f2f6fc;--panel:#fff;--ink:#14243c;--muted:#64748b;--line:#e2eaf5;--signal:#2563eb;--signal-bg:#e8f0fe;--danger:#dc2626;--danger-bg:#fee2e2;--amber:#d97706;--amber-bg:#fef3c7}
+@media(prefers-color-scheme:dark){--bg:#0d1524;--panel:#16213a;--ink:#e8eefb;--muted:#93a5c4;--line:#26365a;--signal:#5b93ff;--signal-bg:#1c2f57;--danger:#f87171;--danger-bg:#3b1212;--amber:#fbbf24;--amber-bg:#3a2a08}}
+body[data-theme=dark]{--bg:#0d1524;--panel:#16213a;--ink:#e8eefb;--muted:#93a5c4;--line:#26365a;--signal:#5b93ff;--signal-bg:#1c2f57;--danger:#f87171;--danger-bg:#3b1212;--amber:#fbbf24;--amber-bg:#3a2a08}}
+body[data-theme=light]{--bg:#f2f6fc;--panel:#fff;--ink:#14243c;--muted:#64748b;--line:#e2eaf5;--signal:#2563eb;--signal-bg:#e8f0fe;--danger:#dc2626;--danger-bg:#fee2e2;--amber:#d97706;--amber-bg:#fef3c7}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
 body:before{content:"";position:fixed;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,transparent,var(--signal),transparent);z-index:50}
 .wrap{max-width:1180px;margin:0 auto;padding:22px 16px 56px}
 body.login-mode .wrap{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .head{display:flex;align-items:center;gap:14px;margin-bottom:18px;position:sticky;top:0;background:var(--bg);padding:10px 0;z-index:20}
-.logo{width:46px;height:46px;border-radius:12px;background:#111;color:#a3e635;display:grid;place-items:center;font-weight:900;font-size:22px}
+.logo{width:46px;height:46px;border-radius:14px;background:#fff;border:1px solid var(--line);color:#2563eb;display:grid;place-items:center;font-weight:900;font-size:26px;font-style:italic;box-shadow:0 4px 14px rgba(37,99,235,.12)}
 h1{margin:0;font-size:26px;letter-spacing:-.5px}.sub{color:var(--muted);font-size:13px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;margin-top:16px;overflow-x:auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;box-shadow:0 6px 24px rgba(20,36,60,.05);padding:20px;margin-top:16px;overflow-x:auto}
 #login{width:min(400px,100%);text-align:center}#login input{width:100%;text-align:center;margin:14px 0}#login .btn{width:100%}
 input,textarea{padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font-size:16px;outline:none}
 input:focus,textarea:focus{border-color:var(--signal);box-shadow:0 0 0 3px var(--signal-bg)}
-.btn{padding:11px 20px;border:0;border-radius:12px;background:#111;color:#a3e635;font-weight:800;cursor:pointer}
+.btn{padding:11px 20px;border:0;border-radius:12px;background:var(--signal);color:#fff;font-weight:800;cursor:pointer;min-height:44px}.btn.ghost{background:var(--panel);color:var(--signal);border:1px solid var(--line)}
 .btn:active{transform:scale(.97)}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 .stat{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;color:var(--muted);font-size:13px}
@@ -22,9 +22,9 @@ input:focus,textarea:focus{border-color:var(--signal);box-shadow:0 0 0 3px var(-
 .sec-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}h2{margin:0;font-size:19px}
 .badge{background:var(--signal-bg);color:var(--signal);padding:4px 11px;border-radius:999px;font-size:12px;font-weight:700}
 .badge.warn{background:var(--danger-bg);color:var(--danger)}
-.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:16px;background:var(--panel);border:1px solid var(--line);padding:6px;border-radius:16px}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:16px;background:var(--panel);border:1px solid var(--line);padding:6px;border-radius:16px}
 .tab{border:0;background:transparent;padding:13px;font:inherit;font-weight:800;color:var(--muted);cursor:pointer;border-radius:11px}
-.tab.on{background:#111;color:#a3e635}
+.tab.on{background:var(--signal);color:#fff}
 .view{display:none}.view.on{display:block;animation:fade .3s}@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
 table{width:100%;border-collapse:collapse;min-width:860px;margin-top:10px}
 th,td{padding:12px 9px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;font-size:14px}
@@ -32,7 +32,7 @@ th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.5p
 tbody tr:hover{background:var(--signal-bg)}td.amt{font-weight:900;font-size:16px}
 .pill{padding:3px 10px;border-radius:999px;font-size:12px;font-weight:800;background:var(--signal-bg);color:var(--signal)}
 .pill.wait{background:var(--amber-bg);color:var(--amber)}
-.confirm-btn,.deliver-btn{margin-left:8px;padding:7px 13px;border-radius:10px;border:0;background:var(--signal);color:#111;font-weight:900;cursor:pointer;font-size:12px}
+.confirm-btn,.deliver-btn{margin-left:8px;padding:7px 13px;border-radius:10px;border:0;background:var(--signal);color:#fff;font-weight:900;cursor:pointer;font-size:12px}
 .del-order-btn{padding:7px 12px;border-radius:10px;border:1px solid var(--danger);background:var(--danger-bg);color:var(--danger);font-weight:800;cursor:pointer;font-size:12px}
 .hidden{display:none!important}.empty{color:var(--muted);text-align:center;padding:22px 0}
 .health{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:12px 0}
@@ -51,14 +51,24 @@ tbody tr:hover{background:var(--signal-bg)}td.amt{font-weight:900;font-size:16px
 .msg{max-width:78%;padding:10px 14px;border-radius:16px;font-size:14px;line-height:1.55;word-break:break-word;white-space:pre-wrap}
 .msg small{display:block;font-size:11px;opacity:.65;margin-top:4px}
 .msg.cust{align-self:flex-start;background:var(--panel);border:1px solid var(--line);border-bottom-left-radius:5px}
-.msg.adm{align-self:flex-end;background:#111;color:#d9f99d;border-bottom-right-radius:5px}
+.msg.adm{align-self:flex-end;background:var(--signal-bg);color:var(--ink);border:1px solid var(--line);border-bottom-right-radius:5px}
 .chat-send{display:flex;gap:9px;padding:12px;border-top:1px solid var(--line)}.chat-send input{flex:1;min-width:0}
 .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.toolbar input{flex:1;min-width:180px}
 #err{color:var(--danger);min-height:20px}
 @media(max-width:760px){.stats{grid-template-columns:1fr 1fr}.chat{grid-template-columns:1fr}.conv-list{max-height:220px}table{min-width:0}thead{display:none}tbody tr{display:block;border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:10px}td{display:block;border:0;padding:5px 4px;white-space:normal}h1{font-size:22px}.stat b{font-size:30px}}
+
+.queue{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}.queue div{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:14px;color:var(--muted);font-size:13px}.queue b{display:block;font-size:26px;color:var(--ink)}
+.bars{display:flex;align-items:flex-end;gap:8px;height:110px;margin-top:14px}.bar{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--muted);font-size:11px}.bar i{display:block;width:100%;max-width:44px;background:var(--signal);border-radius:8px 8px 3px 3px;min-height:4px;opacity:.9}
+.chips{display:flex;gap:8px;flex-wrap:wrap;padding:10px 12px 0}.chip{border:1px solid var(--line);background:var(--panel);color:var(--signal);border-radius:999px;padding:7px 12px;cursor:pointer;font:inherit;font-size:13px}
+.msg img.chatimg{max-width:min(260px,100%);border-radius:12px;display:block;cursor:zoom-in}
+.plusbtn{width:46px;height:46px;flex:none;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--signal);font-size:24px;cursor:pointer}
+#imgPrev{display:none;gap:8px;padding:10px 12px 0;flex-wrap:wrap}#imgPrev.on{display:flex}#imgPrev figure{margin:0;position:relative}#imgPrev img{width:64px;height:64px;object-fit:cover;border-radius:10px}#imgPrev button{position:absolute;top:-7px;right:-7px;width:22px;height:22px;border-radius:50%;border:0;background:var(--danger);color:#fff;cursor:pointer}
+#lightbox{display:none;position:fixed;inset:0;background:rgba(5,10,20,.88);z-index:99;place-items:center;padding:20px}#lightbox.on{display:grid}#lightbox img{max-width:100%;max-height:100%;border-radius:12px}
+.note{color:var(--muted);line-height:1.7;font-size:14px}.mtable{width:100%;border-collapse:collapse;min-width:0}.mtable td,.mtable th{white-space:normal}
+@media(max-width:760px){.tabs{grid-template-columns:repeat(3,1fr)}.queue{grid-template-columns:1fr 1fr 1fr;gap:8px}.queue b{font-size:20px}}
 </style></head><body class="login-mode">
 <div class="wrap">
-<div class="head"><div class="logo">V</div><div style="flex:1"><h1>venuesona 工作台</h1><div class="sub">大地之子 · 订单 / 自动发货 / 售后</div></div><button class="btn" type="button" id="themeBtn">深浅色</button></div>
+<div class="head"><div class="logo">m</div><div style="flex:1"><h1>venuesona 工作台</h1><div class="sub">大地之子 · 订单 / 自动发货 / 售后</div></div><button class="btn" type="button" id="themeBtn">深浅色</button></div>
 <div id="login" class="card"><p>输入后台密码</p><input id="pwd" type="password" placeholder="后台密码"><button class="btn" type="button" id="loginBtn">进入工作台</button><p id="err"></p></div>
 <div id="panel" class="hidden">
 <div class="stats">
@@ -67,13 +77,16 @@ tbody tr:hover{background:var(--signal-bg)}td.amt{font-weight:900;font-size:16px
 <div class="stat">总金额<b id="sum">¥0</b></div>
 <div class="stat">今日浏览<b id="visitToday">-</b><span>累计 <span id="visitTotal">-</span></span></div>
 </div>
-<div class="tabs" id="tabs"><button type="button" class="tab on" data-view="orders">01 订单信息</button><button type="button" class="tab" data-view="as">02 售后聊天</button></div>
+<div class="card"><div class="sec-head"><h2>总览 · 待处理队列</h2><span class="badge">客服 09:00–次日 02:00</span></div>
+<div class="queue"><div>待确认到账<b id="qConfirm">0</b></div><div>待发货<b id="qShip">0</b></div><div>今日订单<b id="qToday">0</b></div></div>
+<div class="sec-head" style="margin-top:18px"><h2>近 7 天订单</h2></div><div class="bars" id="weekBars"></div></div>
+<div class="tabs" id="tabs"><button type="button" class="tab on" data-view="orders">01 订单信息</button><button type="button" class="tab" data-view="as">02 站内聊天</button><button type="button" class="tab" data-view="member">03 会员优惠</button><button type="button" class="tab" data-view="products">04 商品</button><button type="button" class="tab" data-view="settings">05 设置</button></div>
 <div class="view on" id="view-orders">
 <div class="card" id="autoShip">
 <div class="sec-head"><h2>自动发货 · 卡密库存</h2><span class="badge">可用 <b id="cardAvail">-</b> 张</span><span class="badge">已预占 <b id="cardReserved">-</b></span><span class="badge">已使用 <b id="cardUsed">-</b></span><span class="badge warn hidden" id="lowStock">库存不足</span></div>
 <div class="health"><div class="ring" id="healthRing"><i id="healthNum">-</i></div><div style="color:var(--muted)">确认到账后自动预占卡密并兑换；缺卡标红，补货后自动重试。导入前先预检去重。</div></div>
 <textarea id="cardImport" rows="3" style="width:100%" placeholder="粘贴卡密，一行一张"></textarea>
-<div class="toolbar"><button class="btn" type="button" id="cardImportBtn">导入卡密</button><span id="cardMsg"></span></div>
+<div class="toolbar"><button class="btn" type="button" id="cardImportBtn">导入卡密</button><button class="btn ghost" type="button" id="cardClearBtn">清空库存</button><span id="cardMsg"></span></div>
 <div id="deliveryList" style="margin-top:12px"></div>
 </div>
 <div class="card">
@@ -87,9 +100,19 @@ tbody tr:hover{background:var(--signal-bg)}td.amt{font-weight:900;font-size:16px
 <div class="chat"><div class="conv-list" id="convList"></div>
 <div class="chat-main"><div class="chat-head" id="chatHead">选择左侧会话<span>客户消息会实时出现在这里</span></div>
 <div class="msgs" id="msgs"><p class="empty">暂无售后消息</p></div>
-<div class="chat-send"><input id="chatInput" placeholder="回复客户（发货填：账号邮箱 + 安全码）" autocomplete="off" enterkeyhint="send"><button class="btn" type="button" id="chatSendBtn">发送</button></div>
+<div class="chips" id="quickChips"></div><div id="imgPrev"></div>
+<div class="chat-send"><button class="plusbtn" type="button" id="chatPlus" aria-label="上传图片">＋</button><input type="file" id="chatFile" accept="image/*" multiple hidden><input id="chatInput" placeholder="回复客户（发货填：账号邮箱 + 安全码）" autocomplete="off" enterkeyhint="send"><button class="btn" type="button" id="chatSendBtn">发送</button></div>
 </div></div></div></div>
+<div class="view" id="view-member"><div class="card"><div class="sec-head"><h2>会员五档折扣</h2><span class="badge">登录后自动生效</span></div>
+<table class="mtable"><thead><tr><th>等级</th><th>条件</th><th>折扣</th></tr></thead><tbody>
+<tr><td>新用户</td><td>登录即享</td><td>9.9 折</td></tr><tr><td>初遇</td><td>完成 1 单</td><td>9.8 折</td></tr><tr><td>知遇</td><td>完成 10 单</td><td>9.5 折</td></tr><tr><td>挚友</td><td>完成 50 单</td><td>9.3 折</td></tr><tr><td>同行</td><td>完成 100 单</td><td>9.1 折</td></tr>
+</tbody></table><p class="note">折扣按登录邮箱已完成订单数自动计算，前台列表、详情、总价与支付页一致。</p></div></div>
+<div class="view" id="view-products"><div class="card"><div class="sec-head"><h2>商品管理</h2><span class="badge">共 52 件在售</span></div>
+<p class="note">当前商品上下架与改价没有后台接口，商品数据在商店代码与备份中维护，不做假开关。需要上架、下架或改价时告诉大地之子，按备份逐件核对类目、价格、说明后同步前台与服务端定价再上线。</p></div></div>
+<div class="view" id="view-settings"><div class="card"><div class="sec-head"><h2>设置</h2></div>
+<p class="note">后台仍用原口令登录（本页无滑块人机验证，人机验证只在商店前台）。客服时间 09:00–次日 02:00；邀请服务确认到账后全自动发货，成品号人工核对后站内聊天发货。深浅色用右上角按钮切换，默认跟随手机。</p></div></div>
 </div></div>
+<div id="lightbox"><img alt="图片大图"></div>
 <script>
 let pwd='';try{pwd=sessionStorage.getItem('adminPwd')||''}catch(e){}
 async function load(){
@@ -102,17 +125,23 @@ async function load(){
   const waitList=o.filter(x=>isAcct(x)&&x.status==='paid'&&!repliedOrders.has(x.id));
   document.getElementById('waitShip').textContent=waitList.length;
   document.getElementById('waitConfirm').textContent=o.filter(x=>x.status!=='paid').length;
+  try{const today=new Date(Date.now()+8*3600e3).toISOString().slice(0,10);
+  qConfirm.textContent=o.filter(x=>x.status!=='paid').length;qShip.textContent=waitList.length;
+  qToday.textContent=o.filter(x=>new Date(new Date(x.time).getTime()+8*3600e3).toISOString().slice(0,10)===today).length;
+  const days=[...Array(7)].map((_,i)=>{const d=new Date(Date.now()+8*3600e3-(6-i)*86400e3);const k=d.toISOString().slice(0,10);return{k,label:(d.getUTCMonth()+1)+'/'+d.getUTCDate(),n:o.filter(x=>new Date(new Date(x.time).getTime()+8*3600e3).toISOString().slice(0,10)===k).length}});
+  const mx=Math.max(1,...days.map(d=>d.n));weekBars.innerHTML=days.map(d=>'<div class="bar"><span>'+d.n+'</span><i style="height:'+Math.max(4,Math.round(d.n/mx*72))+'px"></i><span>'+d.label+'</span></div>').join('');}catch(e){}
   loginEl=document.getElementById('login');loginEl.classList.add('hidden');panel.classList.remove('hidden');document.body.classList.remove('login-mode');
   total.textContent=o.length;sum.textContent='¥'+o.reduce((a,x)=>a+x.amount,0).toFixed(2);
   empty.style.display=o.length?'none':'block';
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const st=x=>x.status!=='paid'?`<span class="pill wait">待确认</span><button type="button" class="confirm-btn" data-confirm="${esc(x.id)}">确认到账</button>`:isAcct(x)?(repliedOrders.has(x.id)?'<span class="pill done">已发货</span>':`<span class="pill wait">待发货</span><button type="button" class="deliver-btn" data-deliver="${esc(x.id)}">去聊天发货</button>`):'<span class="pill done">已支付</span>';
   rows.innerHTML=o.map(x=>`<tr><td>${st(x)}</td><td>${esc(x.inviteCode)||'—'}</td><td>${esc(x.contact)||'—'}</td><td>${esc(x.id)}</td><td>${esc(x.product?x.product+' · ':'')}${esc(x.plan)}</td><td class="amt">¥${Number(x.amount).toFixed(2)}</td><td>${esc(x.payMethod)}</td><td>${new Date(x.time).toLocaleString('zh-CN')}</td><td><button type="button" class="del-order-btn" data-del-order="${esc(x.id)}">删除</button></td></tr>`).join('');
-  renderChat(asList,o);
+  renderChat(asList,o);if(typeof loadCards==='function')loadCards();
   return true;
 }
 let convs=[],selKey='',chatDraft='',lastChatHash='';const drafts={};
 const esc2=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function msgHtml(t){const parts=String(t||'').split(/\[img:(data:image\/[a-z]+;base64,[A-Za-z0-9+/=]+)\]/g);return parts.map((p,i)=>i%2?'<img class="chatimg" src="'+p+'" alt="聊天图片">':esc2(p)).join('')}
 function renderChat(list,orders){
   const hash=JSON.stringify(list)+'|'+selKey+'|'+(orders||[]).filter(x=>x.status==='paid').map(x=>x.id).join(',');
   if(hash===lastChatHash)return;lastChatHash=hash;
@@ -135,7 +164,7 @@ function renderChat(list,orders){
   if(!convs.find(c=>c.key===selKey))selKey=convs.length?convs[0].key:'';
   convList.innerHTML=convs.map(c=>{
     const last=c.items[c.items.length-1],un=c.items.filter(x=>x.issue&&!x.reply).length;
-    const prev=last.reply||last.issue||'';
+    const prev=(last.reply||last.issue||'').replace(/\[img:data:image[^\]]*\]/g,'[图片]');
     return `<div class="conv-wrap"><button type="button" class="conv${c.key===selKey?' on':''}" data-key="${esc2(c.key)}"><div class="t">${esc2(c.orderId&&c.contact?c.orderId+' · '+c.contact:(c.orderId||c.contact))}${un?`<span class="unread">${un} 待回</span>`:''}</div><div class="p">${esc2(prev)}</div><div class="tm">${new Date(last.time).toLocaleString('zh-CN')}</div></button><button type="button" class="del" data-del="${esc2(c.key)}" title="删除对话" aria-label="删除对话">🗑</button></div>`;
   }).join('')||'<p class="empty">暂无售后</p>';
   const c=convs.find(x=>x.key===selKey);
@@ -145,8 +174,8 @@ function renderChat(list,orders){
   chatHead.innerHTML=esc2(c.orderId||c.contact)+`<span>${c.orderId&&c.contact?'联系方式：'+esc2(c.contact):c.orderId?'订单号会话':'联系方式会话'}</span>`;
   let html='';
   c.items.forEach(x=>{
-    if(x.issue)html+=`<div class="msg cust">${esc2(x.issue)}<small>客户 · ${new Date(x.time).toLocaleString('zh-CN')}</small></div>`;
-    if(x.reply)html+=`<div class="msg adm">${esc2(x.reply)}<small>客服 · ${new Date(x.time).toLocaleString('zh-CN')}</small></div>`;
+    if(x.issue)html+=`<div class="msg cust">${msgHtml(x.issue)}<small>客户 · ${new Date(x.time).toLocaleString('zh-CN')}</small></div>`;
+    if(x.reply)html+=`<div class="msg adm">${msgHtml(x.reply)}<small>客服 · ${new Date(x.time).toLocaleString('zh-CN')}</small></div>`;
   });
   box.innerHTML=html||'<p class="empty">暂无消息</p>';
   if(nearBottom)box.scrollTop=box.scrollHeight;
@@ -158,7 +187,7 @@ function pickConv(k){if(!k||k===selKey)return;drafts[selKey]=document.getElement
   load().then(()=>{const b=document.getElementById('msgs');b.scrollTop=b.scrollHeight;
     document.querySelector('.chat-main').scrollIntoView({behavior:'smooth',block:'nearest'});inp.focus()})}
 async function sendChat(){
-  const c=convs.find(x=>x.key===selKey),inp=document.getElementById('chatInput'),reply=inp.value.trim();
+  const c=convs.find(x=>x.key===selKey),inp=document.getElementById('chatInput');let reply=inp.value.trim();if(window.__pendingImgs&&__pendingImgs.length)reply=(reply?reply+' ':'')+__pendingImgs.map(u=>'[img:'+u+']').join(' ');
   if(!c){chatHead.innerHTML='先点上面的会话<span>选中后即可回复</span>';return}
   if(!reply){inp.focus();return}
   const target=[...c.items].reverse().find(x=>x.issue&&!x.reply&&!x.placeholder)||c.items.filter(x=>!x.placeholder).slice(-1)[0];
@@ -166,7 +195,7 @@ async function sendChat(){
   try{
     const r=await fetch('/api/after-sales/reply',{method:'POST',headers:{'Content-Type':'application/json','x-admin-password':pwd},body:JSON.stringify(target?{id:target.id,reply}:{orderId:c.orderId,contact:c.contact,reply})});
     if(!r.ok)throw new Error((await r.json()).error||'发送失败');
-    inp.value='';chatDraft='';await load();
+    inp.value='';chatDraft='';window.__pendingImgs=[];renderImgPrev();await load();
     const b=document.getElementById('msgs');b.scrollTop=b.scrollHeight;inp.focus();
   }catch(e){chatHead.innerHTML='发送失败：'+esc2(e.message)+'<span>请重试</span>'}
   btn.disabled=false;btn.textContent='发送';
@@ -183,9 +212,7 @@ document.getElementById('convList').addEventListener('click',e=>{const d=e.targe
 document.getElementById('tabs').addEventListener('click',e=>{
   const t=e.target.closest('.tab');if(!t)return;
   document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===t));
-  document.getElementById('tabs').classList.toggle('as',t.dataset.view==='as');
-  document.getElementById('view-orders').classList.toggle('on',t.dataset.view==='orders');
-  document.getElementById('view-as').classList.toggle('on',t.dataset.view==='as');
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='view-'+t.dataset.view));
 });
 document.getElementById('convList').addEventListener('click',e=>{const b=e.target.closest('.conv');if(b)pickConv(b.dataset.key)});
 document.getElementById('rows').addEventListener('click',async e=>{const db=e.target.closest('[data-del-order]');
@@ -200,9 +227,7 @@ document.getElementById('rows').addEventListener('click',async e=>{const db=e.ta
     }catch(err){alert('确认失败：'+err.message);cb.disabled=false;cb.textContent='确认到账'}return}
   const b=e.target.closest('[data-deliver]');if(!b)return;
   document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.view==='as'));
-  document.getElementById('tabs').classList.add('as');
-  document.getElementById('view-orders').classList.remove('on');
-  document.getElementById('view-as').classList.add('on');
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='view-as'));
   selKey='o:'+b.dataset.deliver;lastChatHash='';load().then(()=>{const inp=document.getElementById('chatInput');inp.focus()})});
 document.getElementById('chatSendBtn').addEventListener('click',sendChat);
 document.getElementById('loginBtn').addEventListener('click',login);
@@ -238,5 +263,30 @@ document.getElementById('cardImport').addEventListener('input',e=>{
 });
 async function health(){try{if(!pwd)return;const r=await fetch('/api/cards',{headers:{'x-admin-password':pwd}});if(!r.ok)return;const d=await r.json();const p=d.total?Math.round(d.available/d.total*100):0;const ring=document.getElementById('healthRing');ring.style.setProperty('--p',p+'%');document.getElementById('healthNum').textContent=d.available;document.getElementById('lowStock').classList.toggle('hidden',d.available>=10)}catch(e){}}
 setInterval(health,10000);setTimeout(health,1500);
+</script>
+
+<script>
+window.__pendingImgs=[];
+function renderImgPrev(){const box=document.getElementById('imgPrev');box.classList.toggle('on',__pendingImgs.length>0);box.innerHTML=__pendingImgs.map((u,i)=>'<figure><img src="'+u+'"><button type="button" data-rm="'+i+'">×</button></figure>').join('')}
+document.getElementById('imgPrev').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b){__pendingImgs.splice(+b.dataset.rm,1);renderImgPrev()}});
+document.getElementById('chatPlus').onclick=()=>document.getElementById('chatFile').click();
+document.getElementById('chatFile').addEventListener('change',async e=>{
+  for(const f of [...e.target.files].slice(0,6-__pendingImgs.length)){
+    if(!f.type.startsWith('image/')||f.size>10*1024*1024)continue;
+    const url=await new Promise(r=>{const img=new Image();img.onload=()=>{const sc=Math.min(1,900/Math.max(img.width,img.height));const cv=document.createElement('canvas');cv.width=Math.round(img.width*sc);cv.height=Math.round(img.height*sc);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);r(cv.toDataURL('image/jpeg',.82))};img.src=URL.createObjectURL(f)});
+    __pendingImgs.push(url);
+  }
+  e.target.value='';renderImgPrev();
+});
+document.getElementById('msgs').addEventListener('click',e=>{const im=e.target.closest('img.chatimg');if(im){const lb=document.getElementById('lightbox');lb.querySelector('img').src=im.src;lb.classList.add('on')}});
+document.getElementById('lightbox').onclick=()=>document.getElementById('lightbox').classList.remove('on');
+const QUICK=['您好，正在为您核对到账，确认后马上处理。','已发货，请查看上方账号信息，有问题随时找我。','客服时间 09:00–次日 02:00，非客服时间留言会尽快回复。'];
+document.getElementById('quickChips').innerHTML=QUICK.map((q,i)=>'<button type="button" class="chip" data-q="'+i+'">'+q.slice(0,14)+'…</button>').join('');
+document.getElementById('quickChips').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b){const inp=document.getElementById('chatInput');inp.value=QUICK[+b.dataset.q];chatDraft=inp.value;inp.focus()}});
+document.getElementById('cardClearBtn').onclick=async()=>{
+  if(!confirm('清空全部卡密库存？发货记录保留，此操作不可恢复。'))return;
+  const r=await fetch('/api/cards/clear',{method:'POST',headers:{'Content-Type':'application/json','x-admin-password':pwd},body:JSON.stringify({confirm:'CLEAR_ALL_CARDS'})});
+  const d=await r.json();cardMsg.textContent=r.ok?('已清空 '+d.cleared+' 张'):(d.error||'清空失败');if(r.ok&&typeof loadCards==='function')loadCards();
+};
 </script>
 </body></html>

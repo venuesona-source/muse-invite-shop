@@ -545,11 +545,11 @@ http.createServer(async(req,res)=>{
   // 后台回复售后
   if(url.pathname==='/api/after-sales/reply'&&req.method==='POST'){
     if(req.headers['x-admin-password']!==ADMIN_PASSWORD) return json(res,401,{error:'密码错误'});
-    let b='';req.on('data',c=>{b+=c;if(b.length>1e5)req.destroy()});
+    let b='';req.on('data',c=>{b+=c;if(b.length>3e6)req.destroy()});
     req.on('end',async()=>{try{
       const d=JSON.parse(b);
       const id=String(d.id??'').trim().slice(0,64);
-      const reply=String(d.reply||'').trim().slice(0,1000);
+      const replyRaw=String(d.reply||'').trim();const reply=replyRaw.includes('[img:data:image')?replyRaw.slice(0,1800000):replyRaw.slice(0,1000);
       if(!reply) return json(res,400,{error:'请填写回复内容'});
       let item=null;
       if(id) item=await replyAfterSales(id,reply);
