@@ -4,10 +4,10 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light" />
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#e3e0ff" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
 <meta name="theme-color" content="#eef3ff" />
 <link rel="icon" href="data:," />
-<title>大地之子 · Muse 服务</title>
+<title>大地之子｜商品中心</title>
 <link rel="preconnect" href="https://api.fontshare.com" />
 <link href="https://api.fontshare.com/v2/css?f[]=clash-display@600,700&f[]=satoshi@400,500,700,900&display=swap" rel="stylesheet" />
 <style>
@@ -1764,7 +1764,7 @@ body{background:#f4f1ff!important}
 <span class="hb-tag t1">AI 服务</span><span class="hb-tag t2">站内聊天收货</span><span class="hb-tag t3">售后有人管</span>
 </div>
 <div class="cine-in">
-<span class="cine-kicker" data-i18n="heroKicker">大地之子 · AI 服务商店</span>
+<span class="cine-kicker" data-i18n="heroKicker">大地之子｜商品中心</span>
 <h1><span data-i18n="heroTitleA">额度不够？</span><br><span class="grad" data-i18n="heroTitleB">一键补满</span></h1>
 <p class="cine-sub" data-i18n="heroSub2">Muse 邀请补满与成品账号。扫码支付，站内聊天收货，售后有人管。</p>
 <button class="cine-cta" id="heroCta" type="button"><span data-i18n="heroCta">看看商品</span><span aria-hidden="true">↓</span></button>
@@ -3007,7 +3007,7 @@ body{background:#f4f1ff!important}
 "use strict";
 var I18N = {
 zh: {
-shopSub:"真挚的服务", heroKicker:"大地之子 · AI 服务商店", heroTitleA:"额度不够？", heroTitleB:"一键补满", heroSub2:"Muse 邀请补满与成品账号。扫码支付，站内聊天收货，售后有人管。", heroPill1:"起自选次数", heroPill2:"成品账号 · 包售后", heroPill3:"分钟内处理订单", heroCta:"看看商品", catTitle:"滑动选择分类", swipeHint:"左右滑动", level1:"一级分类",
+shopSub:"真挚的服务", heroKicker:"大地之子｜商品中心", heroTitleA:"额度不够？", heroTitleB:"一键补满", heroSub2:"Muse 邀请补满与成品账号。扫码支付，站内聊天收货，售后有人管。", heroPill1:"起自选次数", heroPill2:"成品账号 · 包售后", heroPill3:"分钟内处理订单", heroCta:"看看商品", catTitle:"滑动选择分类", swipeHint:"左右滑动", level1:"一级分类",
 catAll:"全部商品", catMuse:"Muse", catInvite:"邀请服务", catAccount:"成品账号",
 catLanv:"蓝V", catChatgpt:"ChatGPT", catCodex:"Codex", catClaude:"Claude", catGrok:"Grok", catTg:"TG", catGemini:"Gemini", catGoogle:"Google邮箱", catHeygen:"Heygen", catFigma:"Figma/Canva", catKling:"可灵", catMedia:"常用自媒体",
 comingSoon:"敬请期待", comingSoonSub:"暂无商品，上新后会在这里展示。", comingSoonBiz:"商务合作 · 批量采购 · 代理咨询，可点右下角「售后」联系店主",
@@ -5764,4 +5764,62 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 
+
+<style id="relist-strict-blue">
+/* 重新上架：严格白底单蓝，状态色统一蓝/蓝灰；精选横滑跟手吸附 */
+:root{--violet:#1677ff;--orange:#1677ff;--wx:#1677ff;--ali:#1677ff;--bad:#0b2a5b}
+html,body{background:#fff}
+.tag.low,.tag.amber,.tag.green,.tag.delivery-auto,.tag.delivery-manual,.tag.delivery-confirm{background:#eaf2ff!important;color:#1677ff!important;border-color:#c9d9f2!important}
+.tag.low::before{background:#1677ff!important;box-shadow:0 0 0 3px rgba(22,119,255,.18)!important}
+.clean-stock.out,.clean-stock.ok{color:#1677ff!important}
+.auth-dot,.chat-dot,.chat-dot.off{background:#1677ff!important;box-shadow:0 0 0 3px rgba(22,119,255,.18)!important}
+.auth-pill{border-color:#c9d9f2!important;color:#0b2a5b!important;background:#fff!important}
+.auth-new{background:#1677ff!important}
+.pay.wx.sel,.pay.ali.sel{border-color:#1677ff!important;background:#eaf2ff!important;box-shadow:0 14px 32px rgba(22,119,255,.22)!important}
+.pay.wx.sel .dot,.pay.ali.sel .dot{background:#1677ff!important;border-color:#1677ff!important}
+.pay .ic,.pay.wx .ic,.pay.ali .ic{background:linear-gradient(145deg,#2b8aef,#1677ff)!important;box-shadow:0 8px 20px rgba(22,119,255,.35)!important}
+.cine-kicker::before{background:#1677ff!important;box-shadow:0 0 0 3px rgba(22,119,255,.18)!important}
+.feat-track{scroll-snap-type:x mandatory;scroll-padding-left:2px;overscroll-behavior-x:contain;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch;scrollbar-width:none;cursor:grab}
+.feat-track::-webkit-scrollbar{display:none}
+.feat-track.dragging{cursor:grabbing;scroll-snap-type:none;scroll-behavior:auto}
+.feat-card{scroll-snap-align:start;scroll-snap-stop:always;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+
+/* 严格单蓝收尾：去紫色辉光/彩虹品牌树 */
+*{box-shadow:none!important}
+.shop-head,.cine-hero,.clean-order,.member-banner,.shop-card,.product,.search-box,.brand-item,.cat-pill,.p777-trust,.clean-card,.clean-faq details{border-color:#e3ebf7!important}
+.lang-btn{background:#fff!important;color:#0b2a5b!important;border:1px solid #c9d9f2!important}
+.brand-item .ci,.cat-pill .ci,.p-icon{background:#1677ff!important;color:#fff!important}
+.brand-rail::before,.brand-rail::after,#brandRailItems::before,#brandRailItems::after{display:none!important}
+
+.lang-btn,.lang-btn *{color:#0b2a5b!important}
+button,a,.product,.feat-card,.brand-item,.cat-pill{filter:none!important}
+@media(min-width:761px){.brand-rail{display:none!important}.shop-body{display:block!important}}
+@media(prefers-color-scheme:dark){
+ html,body{background:#081426}
+ .tag.low,.tag.amber,.tag.green,.tag.delivery-auto,.tag.delivery-manual,.tag.delivery-confirm{background:#12263f!important;color:#7db4ff!important;border-color:#1d3552!important}
+ .clean-stock.out,.clean-stock.ok{color:#7db4ff!important}
+ .auth-pill{background:#0d1b2e!important;color:#eaf2ff!important;border-color:#1d3552!important}
+ .pay.wx.sel,.pay.ali.sel{background:#12263f!important}
+}
+</style>
+<script id="relist-feat-drag">
+(function(){
+ function init(){
+  var track=document.getElementById('featTrack'); if(!track||track.dataset.dragReady)return; track.dataset.dragReady='1';
+  var down=false,startX=0,startScroll=0,moved=0;
+  track.addEventListener('pointerdown',function(e){ if(e.pointerType==='touch')return; down=true;moved=0;startX=e.clientX;startScroll=track.scrollLeft;track.classList.add('dragging'); try{track.setPointerCapture(e.pointerId)}catch(_){} });
+  track.addEventListener('pointermove',function(e){ if(!down)return; var dx=e.clientX-startX; moved=Math.max(moved,Math.abs(dx)); track.scrollLeft=startScroll-dx; });
+  function end(){ if(!down)return; down=false; track.classList.remove('dragging');
+    var cards=track.querySelectorAll('.feat-card'); if(!cards.length)return;
+    var best=0,bd=1e9; cards.forEach(function(c,i){var d=Math.abs(c.offsetLeft-track.scrollLeft-2); if(d<bd){bd=d;best=i}});
+    track.scrollTo({left:cards[best].offsetLeft-2,behavior:'smooth'});
+    if(moved>8){track.dataset.suppressClick='1'; setTimeout(function(){delete track.dataset.suppressClick},350)}
+  }
+  track.addEventListener('pointerup',end); track.addEventListener('pointercancel',end);
+  track.addEventListener('click',function(e){ if(track.dataset.suppressClick){e.preventDefault();e.stopPropagation()} },true);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){setTimeout(init,50)}); else setTimeout(init,50);
+ new MutationObserver(function(){init()}).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
 </html>
