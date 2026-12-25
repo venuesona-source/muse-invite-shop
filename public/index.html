@@ -43,8 +43,9 @@ h1{font-size:22px;letter-spacing:.02em}
 .hot{font-size:11.5px;color:var(--accent);background:var(--accent-soft);border-radius:6px;padding:2px 8px;font-weight:600}
 
 .stock{margin-left:auto;font-size:12px;font-weight:700;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:3px 8px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
-.dot{width:7px;height:7px;border-radius:50%;background:#94a3b8}
-.dot.ok{background:var(--accent)}.dot.low{background:#d97706}.dot.pre{background:#8fa3bd}
+.dot{width:8px;height:8px;border-radius:50%;background:#fde68a;flex:none;box-shadow:0 0 0 2px rgba(253,230,138,.35)}
+.dot.ok{background:#86efac;box-shadow:0 0 0 2px rgba(134,239,172,.35)}.dot.low{background:#fde68a;box-shadow:0 0 0 2px rgba(253,230,138,.4)}.dot.pre{background:#fca5a5;box-shadow:0 0 0 2px rgba(252,165,165,.4)}
+.fstock{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;margin-top:8px;background:rgba(255,255,255,.18);border-radius:999px;padding:3px 9px}
 .t{font-size:15.5px;font-weight:600;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .desc{color:var(--sub);font-size:13px;line-height:1.6;margin-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto;padding-top:14px}
@@ -363,10 +364,10 @@ header .head-login{padding:7px 13px}
 </div>
 <section class="featured" id="featured">
 <div class="feat-track" id="featTrack">
-<button class="feat" data-idx="0"><span class="fl">精选 · 主推</span><span class="fl" id="featStock" hidden> · 补货中 · 站内聊天预留</span><h3>Muse 邀请服务</h3><p>一次拉满 / 3 次 / 自选次数，确认到账后全自动发货</p><div class="fp">¥1 <small>起 · 一次拉满 ¥15</small></div><span class="fmember" data-base="1" data-qi="1"></span><span class="fbtn">查看详情</span></button>
-<button class="feat alt" data-idx="1"><span class="fl">精选 · 成品号</span><h3>Muse 成品账号</h3><p>协商老号 · 300 亿额度 · 包售后，拿到就能用</p><div class="fp">¥40</div><span class="fmember" data-base="40"></span><span class="fbtn">查看详情</span></button>
-<button class="feat" data-idx="5"><span class="fl">精选 · 官方直充</span><h3>GPT Plus 月卡</h3><p>官方直充 · 质保 30 天订阅，充自己账号</p><div class="fp">¥124.99 <small>起</small></div><span class="fmember" data-base="124.99" data-qi="1"></span><span class="fbtn">查看详情</span></button>
-<button class="feat alt" data-idx="17"><span class="fl">精选 · 代开通</span><h3>Gemini Pro 代开通</h3><p>1 个月含 5TB，卡密兑换不用给谷歌密码</p><div class="fp">¥129 <small>起</small></div><span class="fmember" data-base="129" data-qi="1"></span><span class="fbtn">查看详情</span></button>
+<button class="feat" data-idx="0"><span class="fl">精选 · 主推</span><span class="fl" id="featStock" hidden> · 补货中 · 站内聊天预留</span><h3>Muse 邀请服务</h3><p>一次拉满 / 3 次 / 自选次数，确认到账后全自动发货</p><div class="fp">¥1 <small>起 · 一次拉满 ¥15</small></div><span class="fmember" data-base="1" data-qi="1"></span><br><span class="fstock" data-fstock="0"></span><span class="fbtn">查看详情</span></button>
+<button class="feat alt" data-idx="1"><span class="fl">精选 · 成品号</span><h3>Muse 成品账号</h3><p>协商老号 · 300 亿额度 · 包售后，拿到就能用</p><div class="fp">¥40</div><span class="fmember" data-base="40"></span><br><span class="fstock" data-fstock="1"></span><span class="fbtn">查看详情</span></button>
+<button class="feat" data-idx="5"><span class="fl">精选 · 官方直充</span><h3>GPT Plus 月卡</h3><p>官方直充 · 质保 30 天订阅，充自己账号</p><div class="fp">¥124.99 <small>起</small></div><span class="fmember" data-base="124.99" data-qi="1"></span><br><span class="fstock" data-fstock="5"></span><span class="fbtn">查看详情</span></button>
+<button class="feat alt" data-idx="17"><span class="fl">精选 · 代开通</span><h3>Gemini Pro 代开通</h3><p>1 个月含 5TB，卡密兑换不用给谷歌密码</p><div class="fp">¥129 <small>起</small></div><span class="fmember" data-base="129" data-qi="1"></span><br><span class="fstock" data-fstock="17"></span><span class="fbtn">查看详情</span></button>
 </div>
 <div class="feat-dots" id="featDots"><span class="on"></span><span></span><span></span><span></span></div>
 <button class="feat-arrow prev" id="featPrev" aria-label="上一张精选">‹</button><button class="feat-arrow next" id="featNext" aria-label="下一张精选">›</button>
@@ -445,7 +446,8 @@ function isAuto(i){return delivery(i).key==="auto"}
 function deliveryTags(i){var d=delivery(i);
  return '<span class="ptag'+(d.key==="confirm"?"":" "+d.key)+'">'+d.label+"</span>"
   +'<span class="ptag guest">游客可购</span>'}
-function stockDot(s){if(!s)return"";var cls=s.indexOf("充足")>-1||s.indexOf("有货")>-1?"ok":s.indexOf("紧张")>-1?"low":s.indexOf("补货")>-1||s.indexOf("预订")>-1?"pre":"";return '<span class="stock"><span class="dot '+cls+'"></span>'+esc(s)+"</span>"}
+function stockCls(s){return s.indexOf("充足")>-1?"ok":s.indexOf("补货")>-1||s.indexOf("预订")>-1||s.indexOf("缺货")>-1?"pre":"low"}
+function stockDot(s){if(!s)return"";return '<span class="stock"><span class="dot '+stockCls(s)+'"></span>'+esc(s)+"</span>"}
 document.getElementById("sub").textContent="全部 "+ITEMS.length+" 件商品 · 客服 09:00–次日 02:00 · 交付方式以每件商品标注为准";
 chipsEl.innerHTML=CHIPS.map(function(c){
  var n=ITEMS.filter(function(i){return inCat(i,c[0])}).length;
@@ -780,6 +782,7 @@ var stockAvail=null;
 fetch("/api/stock").then(function(r){return r.json()}).then(function(d){
  stockAvail=d.available;
  (d.items||[]).forEach(function(si){var it=ITEMS.filter(function(x){return x.title===si.title})[0];if(!it)return;it.stock=si.type==="card"?("卡密 "+si.qty+" 张 · "+si.status):("库存 "+si.qty+" · "+si.status)});
+ document.querySelectorAll("[data-fstock]").forEach(function(el){var it=ITEMS[+el.dataset.fstock];if(it&&it.stock)el.innerHTML='<span class="dot '+stockCls(it.stock)+'"></span>'+esc(it.stock)});
  var fs=document.getElementById("featStock");if(fs){fs.hidden=!(stockAvail<30);fs.textContent=stockAvail===0?" · 补货中 · 站内聊天预留":" · 库存紧张 · 剩 "+stockAvail+" 张"}
  var bb=document.getElementById("buyBtn");if(bb&&typeof sheetItem!=="undefined"&&sheetItem)bb.textContent=(sheetItem.stock&&sheetItem.stock.indexOf("补货中")>-1)?"补货中 · 站内聊天预留":"立即购买";
  if(typeof render==="function")render();
