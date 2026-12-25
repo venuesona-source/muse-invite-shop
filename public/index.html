@@ -445,7 +445,7 @@ function isAuto(i){return delivery(i).key==="auto"}
 function deliveryTags(i){var d=delivery(i);
  return '<span class="ptag'+(d.key==="confirm"?"":" "+d.key)+'">'+d.label+"</span>"
   +'<span class="ptag guest">游客可购</span>'}
-function stockDot(s){if(!s)return"";var cls=s.indexOf("充足")>-1?"ok":s.indexOf("紧张")>-1?"low":s.indexOf("预订")>-1?"pre":"";return '<span class="stock"><span class="dot '+cls+'"></span>'+esc(s)+"</span>"}
+function stockDot(s){if(!s)return"";var cls=s.indexOf("充足")>-1||s.indexOf("有货")>-1?"ok":s.indexOf("紧张")>-1?"low":s.indexOf("补货")>-1||s.indexOf("预订")>-1?"pre":"";return '<span class="stock"><span class="dot '+cls+'"></span>'+esc(s)+"</span>"}
 document.getElementById("sub").textContent="全部 "+ITEMS.length+" 件商品 · 客服 09:00–次日 02:00 · 交付方式以每件商品标注为准";
 chipsEl.innerHTML=CHIPS.map(function(c){
  var n=ITEMS.filter(function(i){return inCat(i,c[0])}).length;
@@ -520,7 +520,7 @@ function openItem(idx){
   '<div class="sheet-info"><div><span>会员优惠</span><b>'+
    (member.rate===1?"登录后新用户 9.9 折起":member.name+" "+tierLabel(member))+
    '</b></div><div><span>发货方式</span><b>'+ship+'</b></div><div><span>客服在线</span><b>每天 09:00–次日 02:00</b></div><div><span>售后</span><b>按商品说明质保</b></div></div></div>'+
-  '<div class="sheet-foot"><span class="price" id="sheetPrice">'+sheetPrice()+'</span><button class="ask" id="askBtn">站内聊天</button><button class="buy" id="buyBtn">'+((typeof stockAvail!=="undefined"&&stockAvail===0&&i.title.indexOf("Muse 邀请服务")>-1)?"补货中 · 站内聊天预留":"立即购买")+'</button></div>');
+  '<div class="sheet-foot"><span class="price" id="sheetPrice">'+sheetPrice()+'</span><button class="ask" id="askBtn">站内聊天</button><button class="buy" id="buyBtn">'+(i.stock&&i.stock.indexOf("补货中")>-1?"补货中 · 站内聊天预留":"立即购买")+'</button></div>');
  document.getElementById("sheetX").onclick=closeSheet;
  document.getElementById("askBtn").onclick=function(){openChat(i)};
  var chatDeliveryBtn=document.getElementById("chatDeliveryBtn");
@@ -779,7 +779,10 @@ else{
 var stockAvail=null;
 fetch("/api/stock").then(function(r){return r.json()}).then(function(d){
  stockAvail=d.available;
- var fs=document.getElementById("featStock");if(fs)fs.hidden=stockAvail!==0; var bb=document.getElementById("buyBtn");if(bb&&typeof sheetItem!=="undefined"&&sheetItem&&sheetItem.title.indexOf("Muse 邀请服务")>-1)bb.textContent=stockAvail===0?"补货中 · 站内聊天预留":"立即购买"; if(stockAvail===0){ITEMS[0].stock="补货中";if(typeof render==="function")render()}
+ (d.items||[]).forEach(function(si){var it=ITEMS.filter(function(x){return x.title===si.title})[0];if(!it)return;it.stock=si.type==="card"?("卡密 "+si.qty+" 张 · "+si.status):si.status});
+ var fs=document.getElementById("featStock");if(fs){fs.hidden=!(stockAvail<30);fs.textContent=stockAvail===0?" · 补货中 · 站内聊天预留":" · 库存紧张 · 剩 "+stockAvail+" 张"}
+ var bb=document.getElementById("buyBtn");if(bb&&typeof sheetItem!=="undefined"&&sheetItem)bb.textContent=(sheetItem.stock&&sheetItem.stock.indexOf("补货中")>-1)?"补货中 · 站内聊天预留":"立即购买";
+ if(typeof render==="function")render();
 }).catch(function(){});
 /* ---- Google 登录 ---- */
 function applyUser(u){
@@ -828,7 +831,7 @@ function payloadFor(){
 }
 function checkout(){
  var i=sheetItem;
- if(i.title.indexOf("Muse 邀请服务")>-1&&stockAvail===0){toast("邀请服务补货中，可点站内聊天预留");openChat(i);return}
+ if(i.stock&&i.stock.indexOf("补货中")>-1){toast("该商品补货中，可点站内聊天预留");openChat(i);return}
  var pf=payloadFor(),isInvite=pf.product==="Muse 邀请服务";
  var amt=Math.round(pf.base*member.rate*100)/100;
  openModal('<h2>确认订单</h2><p class="real-sub">'+esc2(i.title)+'<br>'+esc2(pf.plan)+' · 应付 <b>¥'+amt+'</b>'+(member.rate<1?'（'+member.name+' '+tierLabel(member)+'）':'')+'</p>'

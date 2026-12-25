@@ -11,12 +11,13 @@ const ORDER_TTL_MS=Number(process.env.ORDER_TTL_MS)||10*60*1000;
 const SUPABASE_URL=(process.env.SUPABASE_URL||'').replace(/\/+$/,'');
 const SUPABASE_KEY=process.env.SUPABASE_KEY||'';
 const USE_SUPABASE=!!(SUPABASE_URL&&SUPABASE_KEY);
-const ROOT=__dirname, PUB=path.join(ROOT,'public'), DATA=path.join(ROOT,'data','orders.json'), ASDATA=path.join(ROOT,'data','after-sales.json'), CARDDATA=path.join(ROOT,'data','cards.json'), DELDATA=path.join(ROOT,'data','deliveries.json');
+const ROOT=__dirname, PUB=path.join(ROOT,'public'), DATA=path.join(ROOT,'data','orders.json'), ASDATA=path.join(ROOT,'data','after-sales.json'), CARDDATA=path.join(ROOT,'data','cards.json'), DELDATA=path.join(ROOT,'data','deliveries.json'), STOCKDATA=path.join(ROOT,'data','stock.json');
 fs.mkdirSync(path.dirname(DATA),{recursive:true});
 if(!fs.existsSync(DATA)) fs.writeFileSync(DATA,'[]');
 if(!fs.existsSync(ASDATA)) fs.writeFileSync(ASDATA,'[]');
 if(!fs.existsSync(CARDDATA)) fs.writeFileSync(CARDDATA,'[]');
 if(!fs.existsSync(DELDATA)) fs.writeFileSync(DELDATA,'[]');
+if(!fs.existsSync(STOCKDATA)) fs.writeFileSync(STOCKDATA,'{}');
 const readOrders=()=>{try{return JSON.parse(fs.readFileSync(DATA,'utf8'))}catch{return[]}};
 const saveOrders=o=>fs.writeFileSync(DATA,JSON.stringify(o,null,2));
 const readAfterSales=()=>{try{return JSON.parse(fs.readFileSync(ASDATA,'utf8'))}catch{return[]}};
@@ -25,6 +26,12 @@ const readCards=()=>{try{return JSON.parse(fs.readFileSync(CARDDATA,'utf8'))}cat
 const saveCards=o=>fs.writeFileSync(CARDDATA,JSON.stringify(o,null,2));
 const readDeliveries=()=>{try{return JSON.parse(fs.readFileSync(DELDATA,'utf8'))}catch{return[]}};
 const saveDeliveries=o=>fs.writeFileSync(DELDATA,JSON.stringify(o,null,2));
+const readManualStock=()=>{try{const v=JSON.parse(fs.readFileSync(STOCKDATA,'utf8'));return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch{return{}}};
+const saveManualStock=o=>fs.writeFileSync(STOCKDATA,JSON.stringify(o,null,2));
+const PRODUCT_META=[{"title":"Muse 邀请服务 | 一次拉满 / 3 次 / 自选次数","cat":"muse","tag":"邀请服务","type":"card"},{"title":"Muse 成品账号 | 协商老号 · 300亿额度 · 包售后","cat":"muse","tag":"成品账号","type":"manual"},{"title":"Muse 10亿成品号","cat":"muse","tag":"成品账号","type":"manual"},{"title":"MUSE 10亿 成品号 12.22注册 看清商品详情介意的勿拍不然不退款","cat":"muse","tag":"成品账号","type":"manual"},{"title":"精品1卡1绑五席位team母号｜可拉4个+母号一共五个1xteam | 成品号2fa格式 | 质保一小时首登","cat":"muse","tag":"成品账号","type":"manual"},{"title":"GPT PLUS【官方直充｜月卡｜质保30天订阅】","cat":"chatgpt","tag":"官方直充","type":"manual"},{"title":"超级低价--GPT Plus 一个月成品账号【质保全程订阅和封号】","cat":"chatgpt","tag":"成品账号","type":"manual"},{"title":"GPT GO 官方直充月卡【真实付费开通！保证正规充值】","cat":"chatgpt","tag":"官方直充","type":"manual"},{"title":"CodeX 实卡接码｜20-80天有效｜一码基本能绑3个｜不保证100%成功｜不退款","cat":"codex","tag":"接码","type":"manual"},{"title":"ChatGPT Pro 5X 100美金官方充值","cat":"chatgpt","tag":"官方充值","type":"manual"},{"title":"ChatGPT Pro 20X 200美金官方充值","cat":"chatgpt","tag":"官方充值","type":"manual"},{"title":"ChatGPT Pro 50X 500美金官方充值","cat":"chatgpt","tag":"官方充值","type":"manual"},{"title":"ChatGPT年PLUS会员官方代充值","cat":"chatgpt","tag":"官方充值","type":"manual"},{"title":"GPT专属邮箱普号|非日抛，适合个人长期使用|美国家宽注册|质保首登|带快速取件地址","cat":"chatgpt","tag":"成品账号","type":"manual"},{"title":"ChatGPT的Codex点数充值（下单后卡密自助充值）","cat":"chatgpt codex","tag":"官方充值","type":"manual"},{"title":"全自动谷歌登录扫码反重力/扫码认证（1扫，2扫，3扫都行）","cat":"gemini","tag":"官方充值","type":"manual"},{"title":"Gemini ultra 5x/20x官方代开通","cat":"gemini","tag":"官方充值","type":"manual"},{"title":"Gemini Pro代开通","cat":"gemini","tag":"官方充值","type":"manual"},{"title":"反重力ultra企业team版5x额度（包反重力首登）","cat":"gemini","tag":"成品账号","type":"manual"},{"title":"谷歌过了反重力接码和提出rt的普邮","cat":"gemini google","tag":"成品账号","type":"manual"},{"title":"谷歌长效接码（选对100%来码，无售后）","cat":"gemini google","tag":"接码","type":"manual"},{"title":"Claude pro","cat":"claude","tag":"官方充值","type":"manual"},{"title":"Claude pro 1个月官方直充成品账号（稳定）","cat":"claude","tag":"成品账号","type":"manual"},{"title":"Claude MAX5x/20x IOS渠道官方订阅到你账号","cat":"claude","tag":"官方充值","type":"manual"},{"title":"Gmail无2FA·无需扫码|新号·短期存活","cat":"google","tag":"谷歌邮箱","type":"manual"},{"title":"Gmail有2FA+恢复邮箱|2005-2015老号|广告/开发/养号","cat":"google","tag":"谷歌邮箱","type":"manual"},{"title":"Gmail有2FA|3-7天老号·人工注册·混合IP","cat":"google","tag":"谷歌邮箱","type":"manual"},{"title":"Gmail有2FA+恢复邮箱|2020-2025老号·多业务通用","cat":"google","tag":"谷歌邮箱","type":"manual"},{"title":"Gmail有2FA|新号·真机iPhone注册·干净","cat":"google","tag":"谷歌邮箱","type":"manual"},{"title":"Gmail无2FA·带恢复邮箱|新号·高质量/存活久","cat":"google","tag":"谷歌邮箱","type":"manual"},{"title":"Gmail有2FA|3天老号·干净号·混合IP","cat":"google","tag":"谷歌邮箱","type":"manual"},{"title":"Gmail无2FA|新号·发信/社媒可用·存活久","cat":"google","tag":"谷歌邮箱","type":"manual"},{"title":"Gmail无2FA|新号·干净·高质量","cat":"google","tag":"谷歌邮箱","type":"manual"},{"title":"Gmail有2FA|新号·干净号·混合IP","cat":"google","tag":"谷歌邮箱","type":"manual"},{"title":"Gmail有2FA·应用专用密码+接口回调|新号·干净号","cat":"google","tag":"谷歌邮箱","type":"manual"},{"title":"Gmail有2FA|新号·高质量·混合IP","cat":"google","tag":"谷歌邮箱","type":"manual"},{"title":"Gmail有2FA|越南10天老号·YouTube/群发","cat":"google","tag":"谷歌邮箱","type":"manual"},{"title":"Gmail有2FA·备用验证码+应用专用密码|7天老号·混合IP","cat":"google","tag":"谷歌邮箱","type":"manual"},{"title":"超高权重谷歌邮箱","cat":"google","tag":"成品账号","type":"manual"},{"title":"注册满7天iOS/PC全新谷歌随机地区邮箱（c料首选不罚站）","cat":"google","tag":"成品账号","type":"manual"},{"title":"普通谷歌邮箱（登录需要扫码/接码）","cat":"google","tag":"成品账号","type":"manual"},{"title":"GROK专属普号（没有会员的普通号，适合开通grok会员）","cat":"grok","tag":"成品账号","type":"manual"},{"title":"Grok·X推特·Cursor 8美刀三合一订阅Plus月卡","cat":"grok lanv","tag":"三合一月卡","type":"manual"},{"title":"Grok·X·Cursor三合一30美刀Premium月卡","cat":"grok lanv","tag":"三合一月卡","type":"manual"},{"title":"Grok·X·Cursor三合一100美刀Super月卡","cat":"grok lanv","tag":"三合一月卡","type":"manual"},{"title":"Grok·X·Cursor三合一200美刀Ultra月卡","cat":"grok lanv","tag":"三合一月卡","type":"manual"},{"title":"Heygen Pro 1个月会员账号","cat":"heygen","tag":"成品账号","type":"manual"},{"title":"CANVA PRO SLOT年费会员代开通（质保1年）","cat":"canva","tag":"官方充值","type":"manual"},{"title":"Kling可灵AI Standard账号1个月—660–1000积分（质保2天）","cat":"kling","tag":"成品账号","type":"manual"},{"title":"CapCut（国际剪映）个人版pro账号1个月会员","cat":"media","tag":"成品账号","type":"manual"},{"title":"YouTube premium会员-月费cdk","cat":"media","tag":"官方充值","type":"manual"},{"title":"Microsoft Office 365 plus成品账号-12个月","cat":"media","tag":"成品账号","type":"manual"}];
+function stockStatus(type,qty){if(type==='card')return qty<=0?'补货中':qty<30?'库存紧张':qty<60?'有货':'库存充足';if(qty==null)return '有货';return qty<=0?'补货中':qty<=5?'库存紧张':qty<20?'有货':'库存充足'}
+function stockItems(admin){const avail=readCards().filter(c=>c.status==='可用').length;const man=readManualStock();return PRODUCT_META.map(p=>{const qty=p.type==='card'?avail:(Object.prototype.hasOwnProperty.call(man,p.title)?man[p.title]:null);const o={title:p.title,cat:p.cat,tag:p.tag,type:p.type,status:stockStatus(p.type,qty)};if(admin||p.type==='card')o.qty=qty;return o})}
+function pricedStockTitle(priced){if(priced.product==='Muse 邀请服务')return PRODUCT_META[0].title;if(priced.product==='muse成品账号')return PRODUCT_META[1].title;const hit=PRODUCT_META.find(p=>p.title===priced.product);return hit?hit.title:null}
 const maskCard=c=>{c=String(c||'');return c.length<=8?c.slice(0,2)+'****':c.slice(0,4)+'****'+c.slice(-4)};
 function inviteQuantity(order){const p=String(order.plan||'');if(p.includes('一次拉满'))return 30;const m=p.match(/自选\s*(\d+)\s*次/)||p.match(/^(\d+)次/);return m?Math.min(30,Math.max(1,Number(m[1]))):0}
 // 兑换站地址：默认正式站，环境变量仅供本地 mock 测试覆盖
@@ -186,13 +193,14 @@ async function pullCardState(){
       const st=JSON.parse(rows[0].issue);
       if(Array.isArray(st.cards))saveCards(st.cards);
       if(Array.isArray(st.deliveries))saveDeliveries(st.deliveries);
+      if(st.manualStock&&typeof st.manualStock==='object')saveManualStock(st.manualStock);
     }
   }catch(e){console.error('拉取卡密状态失败',e.message)}
 }
 async function pushCardState(){
   if(!USE_SUPABASE)return;
   try{
-    const body={order_id:'__cards_state__',contact:'__system__',issue:JSON.stringify({cards:readCards(),deliveries:readDeliveries()})};
+    const body={order_id:'__cards_state__',contact:'__system__',issue:JSON.stringify({cards:readCards(),deliveries:readDeliveries(),manualStock:readManualStock()})};
     const rows=await supa('after_sales','select=id&order_id=eq.__cards_state__&limit=1');
     if(rows.length)await supa('after_sales','id=eq.'+rows[0].id,{method:'PATCH',body});
     else await supa('after_sales','',{method:'POST',body});
@@ -390,6 +398,7 @@ http.createServer(async(req,res)=>{
       const existing=clientId&&await findOrder(clientId);
       if(existing) return json(res,200,{ok:true,order:existing,duplicated:true});
       if(!captchaOk(d.captchaToken)) return json(res,403,{error:'请先完成人机验证'});
+      await pullCardState();const stTitle=pricedStockTitle(priced);const stItem=stTitle?stockItems(true).find(x=>x.title===stTitle):null;if(stItem&&stItem.qty===0)return json(res,409,{error:'该商品补货中，可点站内聊天预留'});
       const payMethod=d.payMethod==='alipay'?'支付宝':'微信';
       const gUser=await verifyGoogle(d.googleCredential);
       let rate=1,tier='';if(gUser){let prior=[];if(USE_SUPABASE){try{prior=await supa('orders','select=*&contact=ilike.'+encodeURIComponent('*登录:'+gUser.email+'*')+'&limit=200')}catch(e){}}const paidCount=Math.max(prior.filter(o=>o.status==='paid').length,readOrders().filter(o=>String(o.contact).includes('登录:'+gUser.email)&&o.status==='paid').length);if(paidCount>=100){rate=0.91;tier='同行会员九一折'}else if(paidCount>=50){rate=0.93;tier='挚友会员九三折'}else if(paidCount>=10){rate=0.95;tier='知遇会员九五折'}else if(paidCount>=1){rate=0.98;tier='初遇会员九八折'}else{rate=0.99;tier='新用户九九折'}}
@@ -437,7 +446,9 @@ http.createServer(async(req,res)=>{
     }catch(e){json(res,400,{error:'数据格式错误'})}});
     return;
   }
-  if(url.pathname==='/api/stock'&&req.method==='GET'){const cards=readCards();return json(res,200,{ok:true,available:cards.filter(c=>c.status==='可用').length});}
+  if(url.pathname==='/api/stock'&&req.method==='GET'){await pullCardState();const items=stockItems(false);return json(res,200,{ok:true,available:items[0].qty,inviteStatus:items[0].status,items});}
+  if(url.pathname==='/api/admin/stock'&&req.method==='GET'){if(req.headers['x-admin-password']!==ADMIN_PASSWORD)return json(res,401,{error:'密码错误'});await pullCardState();return json(res,200,{ok:true,items:stockItems(true)});}
+  if(url.pathname==='/api/admin/stock'&&req.method==='POST'){if(req.headers['x-admin-password']!==ADMIN_PASSWORD)return json(res,401,{error:'密码错误'});let b='';req.on('data',c=>{b+=c;if(b.length>1e5)req.destroy()});req.on('end',async()=>{try{const d=JSON.parse(b||'{}');const p=PRODUCT_META.find(x=>x.title===String(d.title||''));if(!p)return json(res,400,{error:'商品不存在'});if(p.type==='card')return json(res,400,{error:'邀请库存由卡密导入决定'});await pullCardState();const man=readManualStock();if(d.qty===null||d.qty==='')delete man[p.title];else{const q=Math.round(Number(d.qty));if(!Number.isFinite(q)||q<0||q>99999)return json(res,400,{error:'库存数量无效'});man[p.title]=q}saveManualStock(man);await pushCardState();json(res,200,{ok:true,items:stockItems(true)})}catch(e){json(res,400,{error:'数据格式错误'})}});return;}
   if(url.pathname==='/api/cards'&&req.method==='GET'){
     if(req.headers['x-admin-password']!==ADMIN_PASSWORD) return json(res,401,{error:'密码错误'});
     await pullCardState();

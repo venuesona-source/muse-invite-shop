@@ -107,8 +107,10 @@ tbody tr:hover{background:var(--signal-bg)}td.amt{font-weight:900;font-size:16px
 <table class="mtable"><thead><tr><th>等级</th><th>条件</th><th>折扣</th></tr></thead><tbody>
 <tr><td>新用户</td><td>登录即享</td><td>9.9 折</td></tr><tr><td>初遇</td><td>完成 1 单</td><td>9.8 折</td></tr><tr><td>知遇</td><td>完成 10 单</td><td>9.5 折</td></tr><tr><td>挚友</td><td>完成 50 单</td><td>9.3 折</td></tr><tr><td>同行</td><td>完成 100 单</td><td>9.1 折</td></tr>
 </tbody></table><p class="note">折扣按登录邮箱已完成订单数自动计算，前台列表、详情、总价与支付页一致。</p></div></div>
-<div class="view" id="view-products"><div class="card"><div class="sec-head"><h2>商品管理</h2><span class="badge">共 52 件在售</span></div>
-<p class="note">当前商品上下架与改价没有后台接口，商品数据在商店代码与备份中维护，不做假开关。需要上架、下架或改价时告诉大地之子，按备份逐件核对类目、价格、说明后同步前台与服务端定价再上线。</p></div></div>
+<div class="view" id="view-products"><div class="card"><div class="sec-head"><h2>商品库存 · 按种类</h2><span class="badge">共 52 件</span><span class="badge">邀请=卡密库存</span><span class="badge">其余=人工库存</span></div>
+<p class="note">邀请服务显示真实卡密张数（&lt;30 库存紧张，≥60 库存充足，0 补货中预留），补货走上方导入卡密。人工商品商店只标有货/充足/紧张/补货中，不显示数量；这里填数量保存后商店同步，填 0 商店补货中只留预留，点恢复有货取消数量。上下架与改价仍告诉大地之子处理。</p>
+<div class="toolbar" id="stockCats"></div><div class="toolbar"><input id="stockSearch" placeholder="搜索商品"><button class="btn ghost" type="button" id="stockRefresh">刷新库存</button><span id="stockMsg"></span></div>
+<div id="stockList"><p class="empty">点商品页加载库存</p></div></div></div>
 <div class="view" id="view-settings"><div class="card"><div class="sec-head"><h2>设置</h2></div>
 <p class="note">后台仍用原口令登录（本页无滑块人机验证，人机验证只在商店前台）。客服时间 09:00–次日 02:00；邀请服务确认到账后全自动发货，成品号人工核对后站内聊天发货。深浅色用右上角按钮切换，默认跟随手机。</p></div></div>
 </div></div>
@@ -212,7 +214,7 @@ document.getElementById('convList').addEventListener('click',e=>{const d=e.targe
 document.getElementById('tabs').addEventListener('click',e=>{
   const t=e.target.closest('.tab');if(!t)return;
   document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===t));
-  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='view-'+t.dataset.view));
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='view-'+t.dataset.view));if(t.dataset.view==='products')loadStockAdmin();
 });
 document.getElementById('convList').addEventListener('click',e=>{const b=e.target.closest('.conv');if(b)pickConv(b.dataset.key)});
 document.getElementById('rows').addEventListener('click',async e=>{const db=e.target.closest('[data-del-order]');
@@ -288,5 +290,31 @@ document.getElementById('cardClearBtn').onclick=async()=>{
   const r=await fetch('/api/cards/clear',{method:'POST',headers:{'Content-Type':'application/json','x-admin-password':pwd},body:JSON.stringify({confirm:'CLEAR_ALL_CARDS'})});
   const d=await r.json();cardMsg.textContent=r.ok?('已清空 '+d.cleared+' 张'):(d.error||'清空失败');if(r.ok&&typeof loadCards==='function')loadCards();
 };
+</script>
+<script>
+let stockItemsAdmin=[],stockCat='all';
+const STOCK_CATNAME={muse:'Muse',lanv:'蓝V',chatgpt:'ChatGPT',codex:'Codex',claude:'Claude',grok:'Grok',gemini:'Gemini',heygen:'HeyGen',canva:'Canva',kling:'可灵',media:'常用自媒体',google:'Google'};
+function renderStockAdmin(){
+ const cats=['all',...new Set(stockItemsAdmin.flatMap(x=>x.cat.split(' ')))];
+ stockCats.innerHTML=cats.map(c=>'<button type="button" class="btn '+(c===stockCat?'':'ghost')+'" data-stockcat="'+c+'">'+(c==='all'?'全部':(STOCK_CATNAME[c]||c))+' '+stockItemsAdmin.filter(x=>c==='all'||x.cat.split(' ').includes(c)).length+'</button>').join('');
+ const q=(stockSearch.value||'').trim().toLowerCase();
+ const rows=stockItemsAdmin.filter(x=>(stockCat==='all'||x.cat.split(' ').includes(stockCat))&&(!q||x.title.toLowerCase().includes(q)));
+ stockList.innerHTML=rows.map(x=>{
+  const idx=stockItemsAdmin.indexOf(x);
+  const ctrl=x.type==='card'
+   ?'<b>'+x.qty+' 张</b><span class="badge">导入卡密增减</span>'
+   :'<input type="number" min="0" max="99999" step="1" id="stockQty'+idx+'" value="'+(x.qty==null?'':x.qty)+'" placeholder="有货" style="width:90px"><button type="button" class="btn" data-stock-save="'+idx+'">保存</button><button type="button" class="btn ghost" data-stock-zero="'+idx+'">设0补货</button><button type="button" class="btn ghost" data-stock-clear="'+idx+'">恢复有货</button>';
+  return '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 0;border-top:1px solid rgba(128,128,128,.25)"><div style="flex:1;min-width:220px"><b>'+esc2(x.title)+'</b><div style="color:var(--muted);font-size:12px">'+x.cat.split(' ').map(c=>STOCK_CATNAME[c]||c).join(' / ')+' · '+esc2(x.tag)+' · '+(x.type==='card'?'卡密库存':'人工库存')+'</div></div><span class="badge">'+esc2(x.status)+'</span>'+ctrl+'</div>'}).join('')||'<p class="empty">没有符合的商品</p>';
+}
+async function loadStockAdmin(){if(!pwd)return;try{const r=await fetch('/api/admin/stock',{headers:{'x-admin-password':pwd}});if(!r.ok)throw new Error('加载失败');stockItemsAdmin=(await r.json()).items||[];renderStockAdmin()}catch(e){stockMsg.textContent=e.message}}
+async function saveStockAdmin(idx,qty){const x=stockItemsAdmin[idx];stockMsg.textContent='保存中';const r=await fetch('/api/admin/stock',{method:'POST',headers:{'Content-Type':'application/json','x-admin-password':pwd},body:JSON.stringify({title:x.title,qty})});const d=await r.json();if(!r.ok){stockMsg.textContent=d.error||'保存失败';return}stockItemsAdmin=d.items;stockMsg.textContent='已保存，商店已同步';renderStockAdmin()}
+document.addEventListener('click',e=>{
+ const c=e.target.closest('[data-stockcat]');if(c){stockCat=c.dataset.stockcat;renderStockAdmin();return}
+ if(e.target.id==='stockRefresh'){loadStockAdmin();return}
+ const sv=e.target.closest('[data-stock-save]');if(sv){const v=document.getElementById('stockQty'+sv.dataset.stockSave).value;saveStockAdmin(+sv.dataset.stockSave,v===''?null:Number(v));return}
+ const z=e.target.closest('[data-stock-zero]');if(z){saveStockAdmin(+z.dataset.stockZero,0);return}
+ const cl=e.target.closest('[data-stock-clear]');if(cl){saveStockAdmin(+cl.dataset.stockClear,null);return}
+});
+document.addEventListener('input',e=>{if(e.target.id==='stockSearch')renderStockAdmin()});
 </script>
 </body></html>
