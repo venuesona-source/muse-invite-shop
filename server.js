@@ -460,6 +460,19 @@ http.createServer(async(req,res)=>{
     }catch(e){json(res,400,{error:'数据格式错误'})}});
     return;
   }
+  if(url.pathname==='/api/cards/clear'&&req.method==='POST'){
+    if(req.headers['x-admin-password']!==ADMIN_PASSWORD) return json(res,401,{error:'密码错误'});
+    let b='';req.on('data',c=>{b+=c;if(b.length>1e5)req.destroy()});
+    req.on('end',async()=>{try{
+      const d=JSON.parse(b||'{}');
+      if(d.confirm!=='CLEAR_ALL_CARDS') return json(res,400,{error:'缺少确认'});
+      await pullCardState();
+      const before=readCards().length;
+      saveCards([]);await pushCardState();
+      json(res,200,{ok:true,cleared:before,total:0,available:0,reserved:0,used:0});
+    }catch(e){json(res,400,{error:'数据格式错误'})}});
+    return;
+  }
   if(url.pathname==='/api/my-orders'&&req.method==='GET'){
     verifyGoogle(url.searchParams.get('credential')).then(async g=>{
       if(!g)return json(res,401,{error:'请先登录'});
