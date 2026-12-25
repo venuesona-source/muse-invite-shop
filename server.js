@@ -328,10 +328,30 @@ async function matchPayment(channel,amount,when){
   return null;
 }
 // 服务端定价，前端改不了金额
-const CATALOG_PLANS={"Muse 10亿成品号": {"10亿成品号": 10}, "精品1卡1绑五席位team母号｜可拉4个+母号一共五个1xteam | 成品号2fa格式 | 质保一小时首登": {"五席位team母号": 80}, "MUSE 10亿 成品号 12.22注册 看清商品详情介意的勿拍不然不退款": {"10亿成品号": 8}};
+const GPT_PLANS={'渠道1:质保开通卡密':124.99,'渠道1:质保全程卡密':129.99,'渠道3:质保开通卡密':146.99,'渠道3:质保全程卡密':150.99};
+const GPT_ACCT_PLANS={'plus（质保全程）':115,'plus（质保首登）':107};
+const GPT_GO_PLANS={'卡充【不可覆盖】':59.90,'iOS充【可覆盖】':69.90};
+const CATALOG_PLANS={"Muse 10亿成品号": {"10亿成品号": 10}, "精品1卡1绑五席位team母号｜可拉4个+母号一共五个1xteam | 成品号2fa格式 | 质保一小时首登": {"五席位team母号": 80}, "MUSE 10亿 成品号 12.22注册 看清商品详情介意的勿拍不然不退款": {"10亿成品号": 8}, "ChatGPT Pro 5X 100美金官方充值": {"智利渠道": 679, "菲律宾渠道": 709, "iOS渠道": 684}, "ChatGPT Pro 20X 200美金官方充值": {"智利渠道": 1209, "菲律宾渠道": 1259, "iOS渠道": 1214}, "ChatGPT Pro 50X 500美金官方充值": {"智利渠道": 3179, "菲律宾渠道": 3309, "iOS渠道": 3184}, "ChatGPT年PLUS会员官方代充值": {"年PLUS代充值": 1398}, "GPT专属邮箱普号|非日抛，适合个人长期使用|美国家宽注册|质保首登|带快速取件地址": {"专属邮箱普号": 23.9}, "ChatGPT的Codex点数充值（下单后卡密自助充值）": {"Codex点数卡密": 99}, "全自动谷歌登录扫码反重力/扫码认证（1扫，2扫，3扫都行）": {"普通扫码": 40, "包过二扫": 45}, "Gemini ultra 5x/20x官方代开通": {"5x代开通": 709, "20x代开通": 1409}, "Gemini Pro代开通": {"仅质保开通": 129, "质保全程订阅": 149}, "反重力ultra企业team版5x额度（包反重力首登）": {"企业team版5x": 131}, "谷歌过了反重力接码和提出rt的普邮": {"已过反重力普邮": 114}, "谷歌长效接码（选对100%来码，无售后）": {"长效接码": 22}, "Claude pro": {"Claude pro月卡": 155}, "Claude pro 1个月官方直充成品账号（稳定）": {"成品账号1个月": 269}, "Claude MAX5x/20x IOS渠道官方订阅到你账号": {"MAX 5x": 879, "MAX 20x": 1709}, "Gmail无2FA·无需扫码|新号·短期存活": {"邮箱账号": 11.99}, "Gmail有2FA+恢复邮箱|2005-2015老号|广告/开发/养号": {"邮箱账号": 59}, "Gmail有2FA|3-7天老号·人工注册·混合IP": {"邮箱账号": 26.66}, "Gmail有2FA+恢复邮箱|2020-2025老号·多业务通用": {"邮箱账号": 34.63}, "Gmail有2FA|新号·真机iPhone注册·干净": {"邮箱账号": 22.57}, "Gmail无2FA·带恢复邮箱|新号·高质量/存活久": {"邮箱账号": 20.23}, "Gmail有2FA|3天老号·干净号·混合IP": {"邮箱账号": 25.65}, "Gmail无2FA|新号·发信/社媒可用·存活久": {"邮箱账号": 24.04}, "Gmail无2FA|新号·干净·高质量": {"邮箱账号": 22.43}, "Gmail有2FA|新号·干净号·混合IP": {"邮箱账号": 22.57}, "Gmail有2FA·应用专用密码+接口回调|新号·干净号": {"邮箱账号": 39}, "Gmail有2FA|新号·高质量·混合IP": {"邮箱账号": 26.05}, "Gmail有2FA|越南10天老号·YouTube/群发": {"邮箱账号": 24.71}, "Gmail有2FA·备用验证码+应用专用密码|7天老号·混合IP": {"邮箱账号": 33.8}, "超高权重谷歌邮箱": {"超高权重邮箱": 39}, "注册满7天iOS/PC全新谷歌随机地区邮箱（c料首选不罚站）": {"满7天随机地区邮箱": 29}, "普通谷歌邮箱（登录需要扫码/接码）": {"普通谷歌邮箱": 14}, "GROK专属普号（没有会员的普通号，适合开通grok会员）": {"GROK专属普号": 19.9}, "Grok·X推特·Cursor 8美刀三合一订阅Plus月卡": {"Plus月卡": 69}, "Grok·X·Cursor三合一30美刀Premium月卡": {"Premium月卡": 209}, "Grok·X·Cursor三合一100美刀Super月卡": {"Super月卡": 609}, "Grok·X·Cursor三合一200美刀Ultra月卡": {"Ultra月卡": 1209}, "Heygen Pro 1个月会员账号": {"Pro 1个月": 109}, "CANVA PRO SLOT年费会员代开通（质保1年）": {"年费代开通": 79}, "Kling可灵AI Standard账号1个月—660–1000积分（质保2天）": {"Standard 1个月": 59}, "CapCut（国际剪映）个人版pro账号1个月会员": {"个人版pro 1个月": 39}, "YouTube premium会员-月费cdk": {"月费CDK": 49}, "Microsoft Office 365 plus成品账号-12个月": {"12个月成品账号": 35}};
 function priceOf(d){
 const catPlans=CATALOG_PLANS[String(d.product||'')];
 if(catPlans){const plan=Object.prototype.hasOwnProperty.call(catPlans,d.plan)?d.plan:Object.keys(catPlans)[0];return {product:String(d.product),plan,amount:catPlans[plan]};}
+if(String(d.product||'').includes('CodeX 实卡接码')){
+const qty=Math.max(1,Math.min(500,Math.round(Number(d.custom))||1));
+const unit=qty>=500?23.30:qty>=100?23.80:qty>=50?24.30:25.80;
+return {product:'CodeX 实卡接码｜20-80天有效｜一码基本能绑3个｜不保证100%成功｜不退款',plan:'实卡接码 x'+qty,amount:Math.round(qty*unit*100)/100};
+}
+if(String(d.product||'').includes('GPT Plus 一个月成品账号')||Object.prototype.hasOwnProperty.call(GPT_ACCT_PLANS,d.plan)){
+const plan=Object.prototype.hasOwnProperty.call(GPT_ACCT_PLANS,d.plan)?d.plan:'plus（质保全程）';
+return {product:'超级低价--GPT Plus 一个月成品账号【质保全程订阅和封号】',plan,amount:GPT_ACCT_PLANS[plan]};
+}
+if(String(d.product||'').includes('GPT GO')||Object.prototype.hasOwnProperty.call(GPT_GO_PLANS,d.plan)){
+const plan=Object.prototype.hasOwnProperty.call(GPT_GO_PLANS,d.plan)?d.plan:'卡充【不可覆盖】';
+return {product:'GPT GO 官方直充月卡【真实付费开通！保证正规充值】',plan,amount:GPT_GO_PLANS[plan]};
+}
+if(String(d.product||'').includes('GPT PLUS')||Object.prototype.hasOwnProperty.call(GPT_PLANS,d.plan)){
+const plan=Object.prototype.hasOwnProperty.call(GPT_PLANS,d.plan)?d.plan:'渠道1:质保开通卡密';
+return {product:'GPT PLUS【官方直充｜月卡｜质保30天订阅】',plan,amount:GPT_PLANS[plan]};
+}
   if(String(d.product||'').includes('muse成品账号')||String(d.product||'').includes('Muse 成品账号 | 协商老号')||d.plan==='协商老号 · 300亿额度 · 包售后') return {product:'muse成品账号',plan:'协商老号 · 300亿额度 · 包售后',amount:40};
   if(d.plan==='一次拉满') return {product:'Muse 邀请服务',plan:'一次拉满',amount:15};
   if(d.plan==='3次') return {product:'Muse 邀请服务',plan:'3次',amount:3};
@@ -507,12 +527,12 @@ http.createServer(async(req,res)=>{
     return;
   }
   if(url.pathname==='/api/after-sales'&&req.method==='POST'){
-    let b='';req.on('data',c=>{b+=c;if(b.length>1e5)req.destroy()});
+    let b='';req.on('data',c=>{b+=c;if(b.length>3e6)req.destroy()});
     req.on('end',async()=>{try{
       const d=JSON.parse(b);
       const orderId=String(d.orderId||'').trim().slice(0,64);
       const contact=String(d.contact||'').trim().slice(0,128);
-      const issue=String(d.issue||'').trim().slice(0,1000);
+      const issueRaw=String(d.issue||'').trim();const issue=issueRaw.includes('[img:data:image')?issueRaw.slice(0,1800000):issueRaw.slice(0,1000);
       if(!orderId&&!contact) return json(res,400,{error:'订单号和联系方式请至少填写一项'});
       if(!issue) return json(res,400,{error:'请填写售后问题'});
       const item={id:'AS'+new Date().toISOString().slice(2,10).replace(/-/g,'')+crypto.randomBytes(3).toString('hex').toUpperCase(),
