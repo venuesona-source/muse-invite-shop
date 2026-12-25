@@ -27,39 +27,132 @@ const readDeliveries=()=>{try{return JSON.parse(fs.readFileSync(DELDATA,'utf8'))
 const saveDeliveries=o=>fs.writeFileSync(DELDATA,JSON.stringify(o,null,2));
 const maskCard=c=>{c=String(c||'');return c.length<=8?c.slice(0,2)+'****':c.slice(0,4)+'****'+c.slice(-4)};
 function inviteQuantity(order){const p=String(order.plan||'');if(p.includes('一次拉满'))return 30;const m=p.match(/自选\s*(\d+)\s*次/)||p.match(/^(\d+)次/);return m?Math.min(30,Math.max(1,Number(m[1]))):0}
+// 兑换站地址：默认正式站，环境变量仅供本地 mock 测试覆盖
+const REDEEM_BASE=(process.env.REDEEM_BASE_URL||'https://muse.shook888.com').replace(/\/+$/,'');
+const deliveringOrders=new Set();
+async function redeemApi(pathname,body,timeoutMs){
+  const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),timeoutMs);
+  try{
+    const r=await fetch(REDEEM_BASE+pathname,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(body),signal:ctrl.signal});
+    const data=await r.json().catch(()=>null);
+    return {ok:r.ok,status:r.status,data};
+  }finally{clearTimeout(timer)}
+}
 async function autoDeliver(order){
   if(order.product!=='Muse 邀请服务')return null;
-  await pullCardState();
-  const qty=inviteQuantity(order);if(!qty)return null;
-  const deliveries=readDeliveries();let d=deliveries.find(x=>x.orderId===order.id);
-  if(d&&d.status==='已交付')return d;
-  if(!d){d={orderId:order.id,inviteCode:order.inviteCode,quantity:qty,cards:[],status:'待处理',note:'',time:new Date().toISOString()};deliveries.unshift(d)}
-  if(d.cards.length<qty){
-    const cards=readCards();const avail=cards.filter(c=>c.status==='可用');
-    const take=avail.slice(0,qty-d.cards.length);
-    take.forEach(c=>{c.status='已预占';c.orderId=order.id});
-    d.cards.push(...take.map(c=>c.code));saveCards(cards);
-  }
-  if(d.cards.length<qty){d.status='缺卡';d.note='库存不足，还差 '+(qty-d.cards.length)+' 张';saveDeliveries(deliveries);return d}
+  if(deliveringOrders.has(order.id))return readDeliveries().find(x=>x.orderId===order.id)||null;
+  deliveringOrders.add(order.id);
   try{
-    let need=qty;const usedCards=[];
-    for(const code of d.cards){
-      if(need<=0)break;
-      const lr=await fetch('https://muse.shook888.com/api/card/lookup',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({card_code:code})});
-      const ld=await lr.json().catch(()=>({}));
-      const remain=Number(ld.card&&ld.card.remaining_quantity||0);
-      if(!lr.ok||remain<=0)continue;
-      const q=Math.min(need,remain);
-      const r=await fetch('https://muse.shook888.com/api/redeem',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({card_code:code,invite_code:order.inviteCode,quantity:q})});
-      const rd=await r.json().catch(()=>({}));
-      if(r.ok){need-=q;usedCards.push(code)}else{d.status='兑换失败';d.note=String(rd.message||rd.error||('兑换站返回 '+r.status)).slice(0,120);saveDeliveries(deliveries);return d}
+    await pullCardState();
+    const qty=inviteQuantity(order);if(!qty)return null;
+    const deliveries=readDeliveries();let d=deliveries.find(x=>x.orderId===order.id);
+    if(d&&d.status==='已交付')return d;
+    if(!d){d={orderId:order.id,inviteCode:order.inviteCode,quantity:qty,cards:[],status:'待处理',note:'',time:new Date().toISOString()};deliveries.unshift(d)}
+    // 幂等账本：已受理/待确认的卡和次数持久化，重复确认/重试不重复扣卡
+    d.cards=Array.isArray(d.cards)?d.cards:[];
+    d.usedCards=Array.isArray(d.usedCards)?d.usedCards:[];
+    d.pendingCards=Array.isArray(d.pendingCards)?d.pendingCards:[];
+    d.deliveredQty=Number(d.deliveredQty)||0;
+    d.pendingQty=Number(d.pendingQty)||0;
+    const finish=async()=>{saveDeliveries(deliveries);await pushCardState();return d};
+    // 释放未消耗的预占卡并从本单移除，避免被其他订单取走后重试串卡
+    const releaseUnused=()=>{
+      const keep=new Set([...d.usedCards,...d.pendingCards]);
+      const cards=readCards();let changed=false;
+      cards.forEach(c=>{if(d.cards.includes(c.code)&&!keep.has(c.code)&&c.status==='已预占'&&c.orderId===order.id){c.status='可用';c.orderId='';changed=true}});
+      if(changed)saveCards(cards);
+      d.cards=d.cards.filter(code=>keep.has(code));
+    };
+    if(d.deliveredQty>=qty){d.status='已交付';d.note='兑换成功';return finish()}
+    if(d.pendingQty>0){d.status='待确认';d.note='兑换结果待确认 '+d.pendingQty+' 次，请先在兑换站核实，勿重复提交';return finish()}
+    const reserveMore=(want)=>{
+      if(want<=0)return 0;
+      const cards=readCards();
+      const take=cards.filter(c=>c.status==='可用'&&!d.cards.includes(c.code)).slice(0,want);
+      take.forEach(c=>{c.status='已预占';c.orderId=order.id});
+      if(take.length){d.cards.push(...take.map(c=>c.code));saveCards(cards)}
+      return take.length;
+    };
+    let need=qty-d.deliveredQty;
+    // 先按还差次数预占卡（每卡至少按1次估），余额为0/不可兑的卡会在循环里被换掉补卡
+    reserveMore(need-d.cards.filter(code=>!d.usedCards.includes(code)).length);
+    if(!d.cards.some(code=>!d.usedCards.includes(code))){
+      d.status='缺卡';d.note='库存不足，还差 '+need+' 次（无可用卡）';releaseUnused();return finish();
     }
-    const cards=readCards();
-    cards.forEach(c=>{if(usedCards.includes(c.code))c.status='已使用';else if(d.cards.includes(c.code)&&c.status==='已预占'){c.status='可用';c.orderId=''}});
-    saveCards(cards);
-    if(need<=0){d.status='已交付';d.note='兑换成功'}else{d.status='兑换失败';d.note='卡密余额不足，还差 '+need+' 次'}
-  }catch(e){d.status='兑换失败';d.note=e.message}
-  saveDeliveries(deliveries);await pushCardState();return d;
+    let queryErrors=0,queryErrorNote='',rejectedNote='',tried=new Set();
+    try{
+      while(need>0){
+        const code=d.cards.find(c=>!d.usedCards.includes(c)&&!d.pendingCards.includes(c)&&!tried.has(c));
+        if(!code){
+          // 已预占的卡都试过仍不够：再补预占新卡，没有新卡才结束
+          if(reserveMore(need)>0)continue;
+          break;
+        }
+        tried.add(code);
+        // 查余额：兑换站现行接口 /api/card/query，返回 data.card.remaining_quantity / can_redeem
+        let remain=0;
+        try{
+          const lr=await redeemApi('/api/card/query',{card_code:code},30000);
+          const card=lr.data&&lr.data.card;
+          if(!lr.ok||!card||card.remaining_quantity===undefined){
+            queryErrors++;
+            if(!queryErrorNote)queryErrorNote='兑换站查余额返回 '+lr.status+((lr.data&&(lr.data.message||lr.data.error))?'：'+String(lr.data.message||lr.data.error).slice(0,60):'（响应缺 card.remaining_quantity）');
+            continue;
+          }
+          remain=Number(card.remaining_quantity)||0;
+          if(card.can_redeem===false)remain=0;
+        }catch(e){
+          queryErrors++;
+          if(!queryErrorNote)queryErrorNote='兑换站查余额请求失败：'+(e.name==='AbortError'?'超时':e.message);
+          continue;
+        }
+        if(remain<=0)continue;
+        const q=Math.min(need,remain);
+        let r;
+        try{
+          r=await redeemApi('/api/redeem',{card_code:code,invite_code:order.inviteCode,quantity:q},90000);
+        }catch(e){
+          // 兑换请求超时/断网：结果不明，按待确认处理，不重复扣卡
+          d.pendingCards.push(code);d.pendingQty+=q;
+          d.status='待确认';d.note='兑换请求'+(e.name==='AbortError'?'超时':'失败')+'，结果待确认 '+q+' 次，请先在兑换站核实，勿重复提交';
+          releaseUnused();return finish();
+        }
+        const rd=r.data||{};
+        if(!r.ok){
+          d.status='兑换失败';d.note=String(rd.message||rd.error||('兑换站返回 '+r.status)).slice(0,120);
+          releaseUnused();return finish();
+        }
+        const state=rd.order&&rd.order.state;
+        if(state==='accepted'){
+          need-=q;d.deliveredQty+=q;d.usedCards.push(code);
+          // 卡还有剩余次数则放回可用库存，只用完的才标已使用
+          const cards=readCards();cards.forEach(c=>{if(c.code===code){if(remain>q){c.status='可用';c.orderId=''}else c.status='已使用'}});saveCards(cards);
+          saveDeliveries(deliveries);
+        }else if(state==='unknown'||state==='submitting'){
+          d.pendingCards.push(code);d.pendingQty+=q;
+          d.status='待确认';d.note='兑换结果待确认 '+q+' 次（'+state+'），请先在兑换站核实，勿重复提交';
+          releaseUnused();return finish();
+        }else if(state==='rejected'){
+          // 未受理、未消耗：记原因，换下一张卡继续凑次数
+          rejectedNote=String((rd.order&&(rd.order.message||rd.order.error_code))||rd.message||rd.error||'兑换未被受理').slice(0,80);
+          continue;
+        }else{
+          // 响应缺 order.state：无法确认是否受理，按待确认处理，不重复扣卡
+          d.pendingCards.push(code);d.pendingQty+=q;
+          d.status='待确认';d.note='兑换响应缺 order.state，结果待确认 '+q+' 次，请先在兑换站核实，勿重复提交';
+          releaseUnused();return finish();
+        }
+      }
+    }catch(e){
+      d.status='兑换失败';d.note=String(e.message||e).slice(0,120);releaseUnused();return finish();
+    }
+    releaseUnused();
+    if(need<=0){d.status='已交付';d.note='兑换成功'}
+    else if(queryErrors>0){d.status='兑换失败';d.note=queryErrorNote+'（'+queryErrors+' 张查不到），还差 '+need+' 次，未误判为余额不足'}
+    else if(rejectedNote&&d.deliveredQty===0){d.status='兑换失败';d.note='兑换未被受理：'+rejectedNote}
+    else{d.status='兑换失败';d.note='卡密余额不足，还差 '+need+' 次'+(rejectedNote?'（另有兑换未被受理：'+rejectedNote+'）':'')}
+    return finish();
+  }finally{deliveringOrders.delete(order.id)}
 }
 const send=(res,code,type,body)=>{res.writeHead(code,{'Content-Type':type+';charset=utf-8','Cache-Control':'no-store'});res.end(body)};
 const json=(res,code,obj)=>send(res,code,'application/json',JSON.stringify(obj));
