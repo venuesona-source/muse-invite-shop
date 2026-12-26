@@ -232,16 +232,23 @@ async function findOrder(id){
   return local?(await expireStale([local]))[0]:null;
 }
 async function insertOrder(order){
-  mirrorOrder(order);
-  if(USE_SUPABASE){
-    try{await supa('orders','',{method:'POST',body:orderToRow(order)});order.cloudSync='已写云端';mirrorOrder(order);return}catch(e){console.error('写云端失败 '+order.id,e.message)}
-    try{await supa('orders','',{method:'POST',body:orderToBaseRow(order)});order.cloudSync='已写云端';mirrorOrder(order);return}catch(e){console.error('写云端失败 '+order.id,e.message)}
-    order.cloudSync='云端写入失败-仅本地';mirrorOrder(order);
-  }
+  if(!USE_SUPABASE){mirrorOrder(order);return true}
+  try{await supa('orders','',{method:'POST',body:orderToRow(order)});order.cloudSync='已写云端';mirrorOrder(order);return true}catch(e){console.error('写云端失败 '+order.id,e.message)}
+  try{await supa('orders','',{method:'POST',body:orderToBaseRow(order)});order.cloudSync='已写云端';mirrorOrder(order);return true}catch(e){console.error('写云端失败 '+order.id,e.message)}
+  order.cloudSync='云端写入失败';
+  return false;
 }
 async function updateOrderPaid(order){
   mirrorOrder(order);
-  if(USE_SUPABASE){try{await supa('orders','id=eq.'+encodeURIComponent(order.id),{method:'PATCH',body:{status:'paid',paid_at:order.paidAt}})}catch(e){console.error(e.message)}}
+  if(!USE_SUPABASE)return true;
+  try{
+    const rows=await supa('orders','id=eq.'+encodeURIComponent(order.id),{method:'PATCH',body:{status:'paid',paid_amount:order.paidAmount,paid_at:order.paidAt}});
+    if(rows.length){order.cloudSync='已写云端';mirrorOrder(order);return true}
+  }catch(e){console.error(e.message)}
+  try{await supa('orders','',{method:'POST',body:orderToRow(order)});order.cloudSync='已补写云端';mirrorOrder(order);return true}catch(e){console.error('补写云端失败 '+order.id,e.message)}
+  try{await supa('orders','',{method:'POST',body:orderToBaseRow(order)});order.cloudSync='已补写云端';mirrorOrder(order);return true}catch(e){console.error('补写云端失败 '+order.id,e.message)}
+  order.cloudSync='云端写入失败-仅本地';mirrorOrder(order);
+  return false;
 }
 // 后台删单：Supabase + 本地镜像一起删（只删一边会从另一边"复活"）
 async function deleteOrder(id){
@@ -410,7 +417,8 @@ http.createServer(async(req,res)=>{
         inviteCode,contact:finalContact,product:priced.product,plan:priced.plan+(tier?'（'+tier+'）':''),amount:finalAmount,
         status:'pending',paidAmount:finalAmount,paidAt:null,
         payMethod,time:new Date().toISOString()};
-      await insertOrder(order);
+      const saved=await insertOrder(order);
+      if(!saved) return json(res,503,{error:'订单保存失败，请稍后重试，先不要付款'});
       json(res,201,{ok:true,order});
     }catch(e){json(res,400,{error:'数据格式错误'})}});
     return;
