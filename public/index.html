@@ -358,8 +358,8 @@ header .head-login{padding:7px 13px}
 <p class="sub" id="sub"></p>
 <div class="member-bar"><span class="mb-icon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M19 5 5 19"/><circle cx="7.5" cy="7.5" r="2.6"/><circle cx="16.5" cy="16.5" r="2.6"/></svg></span><div class="mb-text"><b id="mbTitle">登录享会员价</b><span id="mbDesc">新用户 9.9 折 · 初遇 9.8 折 · 知遇 9.5 折 · 挚友 9.3 折 · 同行 9.1 折</span></div><button id="mbBtn">登录查看</button></div>
 <div class="trust">
-<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg><div><b>Muse 邀请全自动发货</b><span>确认到账后系统自动发出；人工交付商品以标注为准</span></div></div>
-<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><div><b>站内聊天客服</b><span>每天 09:00–次日 02:00，人工交付账号发到聊天窗口，点右下角打开</span></div></div>
+<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg><div><b>Muse 邀请确认后自动发货</b><span>确认到账后系统自动发出；人工交付商品以标注为准</span></div></div>
+<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><div><b>站内聊天客服</b><span>每天 09:00–次日 02:00，人工交付账号发到聊天窗口，点底部「站内聊天」打开</span></div></div>
 <div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z"/><path d="m9 12 2 2 4-4"/></svg><div><b>售后有保障</b><span>按商品说明质保，问题联系客服处理</span></div></div>
 </div>
 <section class="featured" id="featured">
@@ -530,7 +530,7 @@ function openItem(idx){
  document.getElementById("sheetMember").onclick=function(){openMember(idx)};
  document.getElementById("buyBtn").onclick=function(){
   var label=i.plans.length?i.plans[sheetPlan].name+(isCustomPlan()?" "+sheetQty+" 次":""):"";
-  toast((label?label+" · 共 "+fmtMoney(sheetBase()*member.rate)+" · ":"")+"下单"+(delivery(i).key==="manual"?" · 发货走站内聊天，点右下角窗口":""))};
+  toast((label?label+" · 共 "+fmtMoney(sheetBase()*member.rate)+" · ":"")+"下单"+(delivery(i).key==="manual"?" · 发货走站内聊天，点底部「站内聊天」窗口":""))};
  function updateQtyUI(syncInput){
   var row=document.getElementById("qtyRow");if(!row)return;
   row.hidden=!isCustomPlan();
@@ -565,12 +565,12 @@ function openOrder(){
  document.getElementById("orderBtn").onclick=function(){
   var v=document.getElementById("orderQ").value.trim();
   if(!v){toast("先输入订单号或联系方式");return}
-  document.getElementById("orderMsg").textContent="急单点右下角「站内聊天」问客服，或加 QQ 625383601。"};}
+  document.getElementById("orderMsg").textContent="急单点底部「站内聊天」问客服，或加 QQ 625383601。"};}
 function openNotice(){
  var ic=function(p){return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+p+"</svg>"};
  var rows=[
-  [ic('<path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/>'),"Muse 邀请全自动发货","确认到账后系统自动发出；其余商品交付方式以每件标注为准"],
-  [ic('<path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/>'),"人工交付走站内聊天","核对到账后账号发到站内聊天窗口，点页面右下角「站内聊天」打开"],
+  [ic('<path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/>'),"Muse 邀请确认后自动发货","确认到账后系统自动发出；其余商品交付方式以每件标注为准"],
+  [ic('<path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/>'),"人工交付走站内聊天","核对到账后账号发到站内聊天窗口，点页面底部「站内聊天」打开"],
   [ic('<path d="M19 5 5 19"/><circle cx="7.5" cy="7.5" r="2.6"/><circle cx="16.5" cy="16.5" r="2.6"/>'),"登录享会员价","新用户 9.9 折 · 初遇 9.8 折 · 知遇 9.5 折 · 挚友 9.3 折 · 同行 9.1 折，页头点「登录享优惠」查看"],
   [ic('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),"客服在线 09:00–次日 02:00","下单、售后问题都能找到人，QQ 625383601"],
   [ic('<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z"/><path d="m9 12 2 2 4-4"/>'),"下单前看清说明","虚拟商品售出后不支持无理由退款，按商品说明质保"]];
